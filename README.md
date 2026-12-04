@@ -17,7 +17,7 @@ spine** on the same 12-DOF-leg robot.
 ## What works today
 
 ```bash
-git clone https://github.com/alper-sharip/CAT-01.git && cd CAT-01
+git clone https://github.com/alper-sharip/cat-01.git && cd cat-01
 make setup          # python3 -m venv .venv && pip install -e ".[dev]"
 make test           # unit tests (Isaac tests auto-skip without a GPU)
 make doctor         # what can this machine run? (local-dev / gpu-host)

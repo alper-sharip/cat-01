@@ -42,7 +42,7 @@ build on it instead of around it.
 - [x] `ruff check` clean
 - [x] `cat01-doctor` reports `local-dev` on a machine without a GPU
 - [x] `cat01-budget` prints the 14-DOF budget from `robot.yaml`
-- [ ] CI green on GitHub (after first push)
+- [x] CI green on GitHub (Ubuntu + macOS × Python 3.11/3.12)
 - [ ] GPU host provisioned and `cat01-doctor` reports `gpu-host` → moved to M3
 
 **Explicitly not in M1:** USD model, kinematics, any simulation. Stubs in
