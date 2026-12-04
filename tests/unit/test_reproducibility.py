@@ -32,3 +32,20 @@ def test_start_run_writes_manifest(tmp_path):
     assert data["seed"] == 7
     assert data["configs"]["robot"] == m.configs["robot"]
     assert "commit" in data["git"]
+
+
+def test_git_state_ignores_generated_results(tmp_path):
+    import subprocess
+
+    from cat01.utils.reproducibility import git_state
+
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "out.csv").write_text("generated")
+    assert git_state(tmp_path)["dirty"] is False
+    (tmp_path / "new_script.py").write_text("print()")
+    assert git_state(tmp_path)["dirty"] is True

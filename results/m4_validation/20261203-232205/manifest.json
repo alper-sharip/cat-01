@@ -1,0 +1,17 @@
+{
+  "run_name": "m4_validation",
+  "seed": 0,
+  "configs": {
+    "robot": "8804846e489032b3",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-04T07:22:05.880957+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "20b3f32e56a35dcb6e7dbaa543192765b3c59e62",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "notes": ""
+}

@@ -65,7 +65,12 @@ def config_hash(config: Any) -> str:
 
 
 def git_state(repo: Path = REPO_ROOT) -> dict[str, Any]:
-    """Current commit and whether there are uncommitted changes."""
+    """Current commit and whether the code/configs have uncommitted changes.
+
+    ``results/`` is excluded: a chain of scripts writes outputs there, and
+    generated outputs are not the code that produced them. Anything else
+    modified or untracked (a new script, an edited config) makes the run dirty.
+    """
 
     def run(*args: str) -> str | None:
         try:
@@ -76,7 +81,7 @@ def git_state(repo: Path = REPO_ROOT) -> dict[str, Any]:
             return None
 
     commit = run("rev-parse", "HEAD")
-    status = run("status", "--porcelain")
+    status = run("status", "--porcelain", "--", ".", ":(exclude)results")
     return {"commit": commit, "dirty": bool(status) if status is not None else None}
 
 

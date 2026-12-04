@@ -1,0 +1,161 @@
+{
+  "mass": {
+    "total_model": 1.383,
+    "total_spec": 1.383,
+    "rear_segment": {
+      "model": 0.341,
+      "spec": 0.341
+    },
+    "front_segment": {
+      "model": 0.33599999999999997,
+      "spec": 0.33599999999999997
+    },
+    "front_left_thigh": {
+      "model": 0.077,
+      "spec": 0.077
+    },
+    "front_left_shank": {
+      "model": 0.025,
+      "spec": 0.025
+    }
+  },
+  "free_fall": {
+    "duration_s": 0.25,
+    "max_error_m": 0.0024524999999997743,
+    "max_error_discrete_m": 3.3306690738754696e-16,
+    "expected_first_order_m": 0.0024525000000000003
+  },
+  "segment_clearance": {
+    "min_box_distance_m": 0.0020785808728782046
+  },
+  "stand": {
+    "rigid": {
+      "stable": true,
+      "height_error_m": 0.001231291248981456,
+      "max_tilt_deg": 0.019410669630750523,
+      "max_leg_torque_Nm": 0.14918872470074718,
+      "fallen": 0.0
+    },
+    "locked": {
+      "stable": true,
+      "height_error_m": 0.0020728853162301497,
+      "max_tilt_deg": 0.4808656341023001,
+      "max_leg_torque_Nm": 0.15071201201328768,
+      "fallen": 0.0
+    },
+    "active": {
+      "stable": true,
+      "height_error_m": 0.0020728853162301497,
+      "max_tilt_deg": 0.4808656341023001,
+      "max_leg_torque_Nm": 0.15071201201328768,
+      "fallen": 0.0
+    }
+  },
+  "dt_sensitivity": {
+    "0.001": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.0020728853283107362,
+        "max_tilt_deg": 0.48086563948597294,
+        "max_leg_torque_Nm": 0.15071201251494204,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.14925244501983034,
+        "tilt_rms_deg": 2.0309434707139915,
+        "cost_of_transport": 2.4542095943905635
+      }
+    },
+    "0.002": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.0020728853162301497,
+        "max_tilt_deg": 0.4808656341023001,
+        "max_leg_torque_Nm": 0.15071201201328768,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.14841914919715646,
+        "tilt_rms_deg": 2.0455334321109864,
+        "cost_of_transport": 2.4679812639517187
+      }
+    },
+    "0.004": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.002072885295331034,
+        "max_tilt_deg": 0.48086562477807865,
+        "max_leg_torque_Nm": 0.1507120110958265,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.1477755379405115,
+        "tilt_rms_deg": 1.9630357267255738,
+        "cost_of_transport": 2.4526438366022076
+      }
+    }
+  },
+  "armature_sensitivity": {
+    "0.0": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.0942999431887076,
+        "max_tilt_deg": 179.966137461396,
+        "max_leg_torque_Nm": 23.894992819063773,
+        "fallen": true
+      },
+      "trot": {
+        "ok": false
+      }
+    },
+    "0.0025": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.002138081528660671,
+        "max_tilt_deg": 0.48121973588835887,
+        "max_leg_torque_Nm": 0.1507118360796608,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.14157243800811325,
+        "tilt_rms_deg": 1.4734697393113945,
+        "cost_of_transport": 1.296982659421885
+      }
+    },
+    "0.005": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.0020728853162301497,
+        "max_tilt_deg": 0.4808656341023001,
+        "max_leg_torque_Nm": 0.15071201201328768,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.14841914919715646,
+        "tilt_rms_deg": 2.0455334321109864,
+        "cost_of_transport": 2.4679812639517187
+      }
+    },
+    "0.01": {
+      "stand": {
+        "stable": true,
+        "height_error_m": 0.0020308626240966715,
+        "max_tilt_deg": 0.48062302170929827,
+        "max_leg_torque_Nm": 0.15071188308203318,
+        "fallen": 0.0
+      },
+      "trot": {
+        "ok": true,
+        "speed_mps": 0.1836346639052296,
+        "tilt_rms_deg": 6.192109547859469,
+        "cost_of_transport": 3.9548727750218053
+      }
+    }
+  },
+  "budget_stand_knee_torque_Nm": 0.1468695729873294
+}
