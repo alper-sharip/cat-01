@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Experiment outputs: keep figures/reports, ignore everything heavy
+results/*
+!results/figures/
+!results/reports/
+!results/README.md
+logs/
+outputs/
+wandb/
+runs/
+
+# Model checkpoints and large binaries (use release assets / object storage)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.usd
+*.usdc
+*.usdz
+*.mp4
+*.npz
+# Text USD (.usda) IS allowed in assets/
+
+# Isaac Lab symlink if installed next to the repo
+_isaac_sim

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cat01"
+version = "0.1.0"
+description = "CAT-01: a compact cat-inspired quadruped with an actively controlled articulated spine"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Alper Sharip" }]
+# 3.11 = Isaac Lab 2.3 fallback; 3.12 = Isaac Lab 3.0 (primary). See docs/simulation_setup.md.
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+# Plots and tables for results. Kept optional so the core stays lightweight.
+analysis = ["matplotlib>=3.8", "pandas>=2.1"]
+# NOTE: torch, isaacsim and isaaclab are deliberately NOT listed here.
+# On the GPU host they are installed by Isaac Lab's own installer, which pins
+# exact versions; listing them here would fight that pin.
+
+[project.scripts]
+cat01-doctor = "cat01.utils.doctor:main"
+cat01-budget = "cat01.description.budget:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "isaac: needs Isaac Sim / Isaac Lab on an NVIDIA GPU host (skipped elsewhere)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

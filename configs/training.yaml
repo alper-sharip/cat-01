@@ -1,0 +1,18 @@
+# PPO training configuration. STATUS: PLANNED — Milestone 8.
+# Starting point modelled on common Isaac Lab locomotion defaults; every
+# change must be recorded here (not in code) so runs stay reproducible.
+algorithm: ppo
+seeds: [0, 1, 2, 3, 4]     # every reported result uses >= 5 seeds
+ppo:
+  learning_rate: 1.0e-3
+  gamma: 0.99
+  lam: 0.95
+  clip_param: 0.2
+  entropy_coef: 0.01
+  num_learning_epochs: 5
+  num_mini_batches: 4
+  num_steps_per_env: 24
+policy:
+  actor_hidden_dims: [256, 128, 64]
+  critic_hidden_dims: [256, 128, 64]
+  activation: elu

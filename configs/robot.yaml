@@ -1,0 +1,69 @@
+# CAT-01 robot specification — the single source of truth for geometry,
+# joints, actuators and mass. Everything else (USD export, budgets, sim
+# configs) is derived from this file.
+#
+# Units: SI throughout (m, kg, rad, N·m, rad/s).
+# Status: DRAFT design targets (Milestone 1). Not validated in simulation yet.
+# Body frame: x forward, y left, z up. Origin = spine universal-joint centre.
+
+name: CAT-01
+spec_version: 0.1.0
+gravity: 9.81
+
+body:
+  # Two rigid segments joined by the spine. Dimensions are the outer box
+  # of each segment, used for collision geometry and inertia estimates.
+  front_segment: {length: 0.11, width: 0.09, height: 0.05}
+  rear_segment:  {length: 0.11, width: 0.09, height: 0.05}
+  head:          {length: 0.05, width: 0.05, height: 0.045}
+  spine_gap: 0.02          # face-to-face gap between segments (joint lives here)
+
+spine:
+  # Two-axis actuated universal joint: yaw (about z) then pitch (about y).
+  # No roll/twist axis, matching a "bend but don't twist" joint.
+  joints:
+    - {name: spine_yaw,   axis: z, lower: -0.52, upper: 0.52, actuator: spine_servo}
+    - {name: spine_pitch, axis: y, lower: -0.61, upper: 0.61, actuator: spine_servo}
+
+legs:
+  names: [front_left, front_right, rear_left, rear_right]
+  hip_spacing_x: 0.20      # front-hip to rear-hip distance with a straight spine
+  hip_spacing_y: 0.10      # left-hip to right-hip distance
+  thigh_length: 0.07
+  shank_length: 0.07
+  foot_radius: 0.008
+  nominal_stance_height: 0.11   # hip-to-ground height when standing
+  joints:
+    # Limits are for the left legs in the zero-pose convention documented in
+    # docs/mechanical_design.md; mirroring for right/rear legs is done in code.
+    - {name: hip_abad, axis: x, lower: -0.50, upper: 0.50, actuator: leg_servo}
+    - {name: hip_flex, axis: y, lower: -1.60, upper: 1.60, actuator: leg_servo}
+    - {name: knee,     axis: y, lower: -2.40, upper: -0.30, actuator: leg_servo}
+
+actuators:
+  # Representative smart-servo class (roughly Dynamixel XL430-W250 at 12 V).
+  # These are PLACEHOLDERS for feasibility maths: confirm every number against
+  # the datasheet of whatever actuator is actually chosen in Milestone 11.
+  leg_servo:   {stall_torque: 1.5, continuous_torque: 0.5, max_velocity: 6.0, mass: 0.057}
+  spine_servo: {stall_torque: 1.5, continuous_torque: 0.5, max_velocity: 6.0, mass: 0.057}
+
+mass_budget:
+  # Every physical component, assigned to the link that carries it.
+  # Link masses are DERIVED from this list (never typed twice).
+  # per_leg: true  -> the entry is repeated for each of the 4 legs.
+  - {name: abad motors (front pair),  link: front_segment, mass: 0.057, count: 2}
+  - {name: spine yaw motor,           link: front_segment, mass: 0.057, count: 1}
+  - {name: front frame,               link: front_segment, mass: 0.070, count: 1}
+  - {name: compute + servo driver,    link: front_segment, mass: 0.030, count: 1}
+  - {name: IMU (front),               link: front_segment, mass: 0.005, count: 1}
+  - {name: wiring (front),            link: front_segment, mass: 0.020, count: 1}
+  - {name: abad motors (rear pair),   link: rear_segment,  mass: 0.057, count: 2}
+  - {name: spine pitch motor,         link: rear_segment,  mass: 0.057, count: 1}
+  - {name: rear frame,                link: rear_segment,  mass: 0.070, count: 1}
+  - {name: battery (3S ~850 mAh),     link: rear_segment,  mass: 0.075, count: 1}
+  - {name: IMU (rear),                link: rear_segment,  mass: 0.005, count: 1}
+  - {name: wiring (rear),             link: rear_segment,  mass: 0.020, count: 1}
+  - {name: head shell + sensors,      link: head,          mass: 0.050, count: 1}
+  - {name: hip-flex motor + bracket,  link: hip,   mass: 0.072, count: 1, per_leg: true}
+  - {name: knee motor + thigh frame,  link: thigh, mass: 0.077, count: 1, per_leg: true}
+  - {name: shank + foot,              link: shank, mass: 0.025, count: 1, per_leg: true}

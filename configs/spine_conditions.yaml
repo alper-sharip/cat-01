@@ -1,0 +1,23 @@
+# The three spine conditions compared in every experiment (Experiment 2 core).
+# STATUS: design definition. Implemented in Milestone 6.
+#
+# Why both A and B? A tells us what a conventional rigid quadruped of the same
+# mass would do. B has the spine joint but holds it still with a stiff PD
+# loop, so it keeps any compliance the real joint would have. A vs B isolates
+# the effect of *having* a joint; B vs C isolates the effect of *using* it.
+conditions:
+  rigid:
+    label: "A. Rigid body"
+    spine_joint: fixed           # replaced by a fixed joint in the USD
+  locked:
+    label: "B. Locked articulated body"
+    spine_joint: revolute
+    controller: hold_zero        # high-gain PD to 0 rad, same actuator limits
+  active:
+    label: "C. Active spine"
+    spine_joint: revolute
+    controller: active           # scripted or learned controller under test
+invariants:                      # must be identical across conditions
+  - total mass and inertia
+  - leg controller and gains
+  - terrain, disturbance schedule and seeds

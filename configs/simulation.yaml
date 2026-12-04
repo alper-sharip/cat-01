@@ -1,0 +1,16 @@
+# Simulation settings. STATUS: DRAFT — first used in Milestone 3, values will be
+# tuned during Milestone 4 validation. Nothing here has been run yet.
+physics:
+  backend: physx
+  dt: 0.005                # 200 Hz physics step (small robot -> keep dt small)
+  control_decimation: 4    # controller runs every 4 physics steps = 50 Hz
+  gravity: [0.0, 0.0, -9.81]
+  solver_position_iterations: 8
+  solver_velocity_iterations: 1
+ground:
+  static_friction: 0.8
+  dynamic_friction: 0.6
+  restitution: 0.0
+scene:
+  num_envs: 1              # 1 for viewing/debugging; thousands for training
+  env_spacing: 1.0

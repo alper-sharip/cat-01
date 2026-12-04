@@ -1,0 +1,32 @@
+# Software platform pins for CAT-01. One place to change versions.
+# Checked against NVIDIA docs on 2026-12-03 — see docs/simulation_setup.md.
+# "verify" = confirm on the GPU host at Milestone 3 before relying on it.
+
+local_dev:
+  # The development Mac: editing, docs, pure-Python modules, unit tests.
+  # Isaac Sim does NOT run here (no NVIDIA GPU; macOS is not a supported OS).
+  python_min: "3.11"
+  python_recommended: "3.12"
+
+primary:
+  # Current GA pairing on NVIDIA's cross-product compatibility matrix.
+  isaac_sim: "6.2.0"
+  isaac_lab: "3.0.0"            # GA; use the v3.0.0 tag / release/3.0.0 branch (verify exact tag)
+  python: "3.12"
+  torch: "2.10"                 # pinned by Isaac Lab 3.0 installer (verify on host)
+  cuda_wheels: "cu128"
+  physics_backend: physx        # Isaac Lab 3.0 also offers Newton; we start with PhysX
+  os: ["Ubuntu 24.04", "Ubuntu 22.04 (deprecated by NVIDIA)"]
+  nvidia_driver_linux: "595.58.03"
+
+fallback:
+  # Older, widely used pairing if 3.0 blocks us (driver, cloud image, bug).
+  isaac_sim: "5.1.0"
+  isaac_lab: "2.3.2"
+  python: "3.11"
+  nvidia_driver_linux: "580.65.06"
+
+gpu:
+  # Isaac Sim needs RT cores. Data-centre A100/H100 are NOT supported.
+  minimum: "GeForce RTX 4080, 16 GB VRAM"
+  notes: "Cloud A10G / L4 / L40S have RT cores; check with NVIDIA's Compatibility Checker."
