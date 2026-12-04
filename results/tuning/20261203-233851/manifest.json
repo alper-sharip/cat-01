@@ -1,0 +1,18 @@
+{
+  "run_name": "tuning",
+  "seed": 1000,
+  "configs": {
+    "experiment": "f10166c9b49d1df3",
+    "locomotion": "803acd20484d73ba",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-04T07:38:51.030212+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "cc5a02e3cfba432f09d05b9123c50c3bf4b9738c",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "notes": ""
+}
