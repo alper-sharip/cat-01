@@ -42,6 +42,8 @@ class TrialSpec:
     k_lat: float = 0.0
     k_pitch_rate: float = 0.0
     k_turn: float = 0.3
+    spine_kp: float | None = None  # override spine PD gains (exploratory stiffness study)
+    spine_kd: float | None = None
     settle: float = 1.5
     observe: float = 3.0
 
@@ -77,6 +79,10 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     jitter = math.radians(float(rng.uniform(-10.0, 10.0)))
 
     env = Cat01MujocoEnv(t.condition)
+    if t.spine_kp is not None:
+        env.kp[:2] = t.spine_kp
+    if t.spine_kd is not None:
+        env.kd[:2] = t.spine_kd
     floor = env.geoms["floor"]
     env.model.geom_friction[:, 0] = friction
     env.model.geom_friction[floor, 0] = friction

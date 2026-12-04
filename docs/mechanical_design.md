@@ -25,10 +25,11 @@ Body frame: x forward, y left, z up; origin at the spine joint centre.
   ≈ 300 mm (target 250–300 mm).
 - **Universal joint, yaw axis then pitch axis**, no roll. This is the
   "bend without twist" topology of the Kane–Scher falling-cat model and of
-  Felis. Limits: yaw ±26° (reduced from ±30° in M2 so the segments can't collide),
-  pitch ±35°. Rationale: at 26° yaw the front half's CoM (~8 cm ahead of the
-  joint) swings ~3.5 cm sideways relative to the rear — a meaningful lever for balance — while the joint stays compact and the
-  segments don't collide. To be checked in M2/M4, not assumed.
+  Felis. Limits: **yaw ±20°, pitch ±30°**, reduced twice from ±30°/±35° (M2,
+  then M4 after MuJoCo's exact collision check; see `kinematics.md`) so the
+  segments can't collide (2.1 mm worst-case clearance). At 20° yaw the front
+  half's CoM (~8 cm ahead of the joint) swings ~2.7 cm sideways relative to the
+  rear, a useful lever for balance, while the joint stays compact.
 - **Why yaw-then-pitch?** Yaw first keeps the pitch axis horizontal relative to
   the rear segment, so the rear legs' "sagittal plane" stays well defined for
   gait generation. This is a design choice to revisit in M2 with kinematics.

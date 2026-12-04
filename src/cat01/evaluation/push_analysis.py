@@ -17,27 +17,41 @@ from cat01.evaluation.metrics import bootstrap_ci, critical_impulse, wilson_inte
 
 UNIT = ("state", "direction", "impulse", "duration", "seed")
 
+# Outcomes. "survived" (did not fall) is the pre-registered PRIMARY outcome
+# (docs/research_questions.md: critical impulse at 50 % fall rate). "recovered"
+# (survived AND settled) is secondary and only valid where an undisturbed
+# robot passes it (calibration in scripts/run_push_experiment.py).
+OUTCOMES = ("survived", "recovered")
+
 
 def _bool(v) -> bool:
     return v if isinstance(v, bool) else str(v) == "True"
 
 
-def success_table(rows: list[dict]) -> dict:
+def outcome(row: dict, kind: str = "survived") -> bool:
+    if kind == "survived":
+        return not _bool(row["fell"])
+    if kind == "recovered":
+        return _bool(row["success"])
+    raise ValueError(kind)
+
+
+def success_table(rows: list[dict], kind: str = "survived") -> dict:
     """{(condition, state, direction, impulse): (k, n, lo, hi)} pooled over durations/seeds."""
     acc = defaultdict(lambda: [0, 0])
     for r in rows:
         key = (r["condition"], r["state"], r["direction"], float(r["impulse"]))
-        acc[key][0] += _bool(r["success"])
+        acc[key][0] += outcome(r, kind)
         acc[key][1] += 1
     return {k: (s, n, *wilson_interval(s, n)) for k, (s, n) in acc.items()}
 
 
-def critical_impulses(rows: list[dict], n_boot: int = 500) -> dict:
+def critical_impulses(rows: list[dict], n_boot: int = 500, kind: str = "survived") -> dict:
     """{(condition, state, direction): (J50, ci_lo, ci_hi)} via logistic fit + bootstrap."""
     groups = defaultdict(list)
     for r in rows:
         groups[(r["condition"], r["state"], r["direction"])].append(
-            (float(r["impulse"]), float(_bool(r["success"])))
+            (float(r["impulse"]), float(outcome(r, kind)))
         )
     out = {}
     for key, pts in groups.items():
@@ -49,14 +63,19 @@ def critical_impulses(rows: list[dict], n_boot: int = 500) -> dict:
 
 
 def paired_success_difference(
-    rows: list[dict], cond_a: str, cond_b: str, n_boot: int = 2000, **filters
+    rows: list[dict],
+    cond_a: str,
+    cond_b: str,
+    n_boot: int = 2000,
+    kind: str = "survived",
+    **filters,
 ) -> tuple[float, float, float, int]:
     """Success rate of A minus B on matched units: (diff, ci_lo, ci_hi, n_units)."""
     by_unit = defaultdict(dict)
     for r in rows:
         if any(str(r[k]) != str(v) for k, v in filters.items()):
             continue
-        by_unit[tuple(str(r[k]) for k in UNIT)][r["condition"]] = _bool(r["success"])
+        by_unit[tuple(str(r[k]) for k in UNIT)][r["condition"]] = outcome(r, kind)
     pairs = np.array(
         [(u[cond_a], u[cond_b]) for u in by_unit.values() if cond_a in u and cond_b in u],
         dtype=float,

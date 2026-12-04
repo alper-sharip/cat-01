@@ -11,6 +11,26 @@ Isaac Lab v3.0.0 source in Milestone 3. Version pins live in
 > PyTorch pin (2.10, CUDA 12.8) came from beta notes; GA installs PyTorch with
 > CUDA 13.0. See ADR 0005.
 
+## Two simulators (decided in M3, ADR 0006)
+
+| | MuJoCo (now) | Isaac Lab (from M8) |
+|---|---|---|
+| Runs on | the Mac / any CPU | NVIDIA GPU host (rented) |
+| Used for | M3–M7: validation, scripted gaits, spine comparison, push experiments | M8–M9: massively parallel PPO training |
+| Code | `src/cat01/mujoco_sim/` | `src/cat01/sim/` (written, not yet run) |
+| Shared | URDF, `RobotState`, controllers, DC-motor PD law, metrics, analysis | same |
+
+**On the Mac:**
+
+```bash
+pip install -e ".[dev,mujoco,analysis]"
+mjpython scripts/view_mujoco.py              # 3D viewer + gait demo (macOS needs mjpython)
+python scripts/validate_physics.py           # M4 report
+python scripts/evaluate_locomotion.py        # M5–M6 report
+python scripts/run_push_experiment.py        # M7 sweep (~10–20 min on 2 cores)
+python scripts/render_video.py               # MP4 of the demo (needs ffmpeg)
+```
+
 ## The constraint: two machines
 
 Isaac Sim needs an NVIDIA RTX GPU on Linux or Windows 11. It does **not** run

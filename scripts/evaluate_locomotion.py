@@ -79,8 +79,10 @@ def run_command(condition, name, cmd, seed, secs=10.0):
     h0 = yaws[0]
     forward = d @ np.array([math.cos(h0), math.sin(h0)]) / dur
     yaw_rate = (np.unwrap(yaws)[-1] - yaws[0]) / dur
-    dist = float(np.linalg.norm(d))
-    cot = energy / (env.model.body_mass.sum() * 9.81 * dist) if dist > 0.05 else float("nan")
+    # CoT only means something for travelling commands (not turning in place)
+    travelling = abs(cmd.vx) > 0 and path > 0.05
+    cot = energy / (env.model.body_mass.sum() * 9.81 * path) if travelling else float("nan")
+    speed = forward if cmd.yaw_rate == 0 else path / dur  # path speed when turning
     return dict(
         condition=condition,
         command=name,
@@ -88,11 +90,12 @@ def run_command(condition, name, cmd, seed, secs=10.0):
         friction=mu,
         fell=fell,
         cmd_vx=cmd.vx,
-        vx=forward,
+        vx=speed,
         cmd_yaw_rate=cmd.yaw_rate,
         yaw_rate=yaw_rate,
         tilt_rms_deg=float(np.sqrt(np.mean(np.square(tilts)))),
         tilt_max_deg=float(max(tilts)),
+        power_W=energy / dur,
         cost_of_transport=cot,
     )
 
@@ -165,20 +168,25 @@ def main() -> int:
         "friction 0.6–1.0), 10 s per run. Mean ± SD across seeds. Scripted control; "
         "the active spine here uses only its turn-assist term (no disturbance).*",
         "",
+        "Speed is along the heading for straight commands and along the path for turning ones. "
+        "Cost of transport = mechanical energy / (m·g·distance), travelling commands only.",
+        "",
         "| Command | Condition | Falls | Speed (m/s) | Turn rate (rad/s) | Tilt RMS (°) "
-        "| Cost of transport |",
-        "|---|---|---|---|---|---|---|",
+        "| Power (W) | Cost of transport |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for name in COMMANDS:
         for c in CONDITIONS:
             falls = sum(r["fell"] for r in rows if r["command"] == name and r["condition"] == c)
-            vx, yr, tr, cot = (
-                agg(name, c, k) for k in ("vx", "yaw_rate", "tilt_rms_deg", "cost_of_transport")
+            vx, yr, tr, pw, cot = (
+                agg(name, c, k)
+                for k in ("vx", "yaw_rate", "tilt_rms_deg", "power_W", "cost_of_transport")
             )
+            cot_txt = f"{cot[0]:.2f} ± {cot[1]:.2f}" if np.isfinite(cot[0]) else "–"
             lines.append(
                 f"| {name} | {c} | {falls}/{len(SEEDS)} | {vx[0]:+.3f} ± {vx[1]:.3f} | "
                 f"{yr[0]:+.3f} ± {yr[1]:.3f} | {tr[0]:.2f} ± {tr[1]:.2f} | "
-                f"{cot[0]:.2f} ± {cot[1]:.2f} |"
+                f"{pw[0]:.2f} ± {pw[1]:.2f} | {cot_txt} |"
             )
     lines += [
         "",

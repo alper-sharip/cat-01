@@ -19,6 +19,12 @@ results/*
 !results/figures/
 !results/reports/
 !results/README.md
+# Raw data behind every report (small CSV/JSON; latest run of each script only)
+!results/push/
+!results/tuning/
+!results/m4_validation/
+!results/m5_m6_locomotion/
+!results/explore_spine_stiffness/
 logs/
 outputs/
 wandb/

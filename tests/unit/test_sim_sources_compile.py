@@ -12,7 +12,17 @@ ISAAC_ONLY = [
     REPO_ROOT / "src" / "cat01" / "sim" / "robot_cfg.py",
     REPO_ROOT / "scripts" / "launch_sim.py",
 ]
-PURE_PACKAGES = ["config.py", "description", "kinematics", "control", "utils"]
+PURE_PACKAGES = [
+    "config.py",
+    "description",
+    "kinematics",
+    "control",
+    "utils",
+    "sensors",
+    "locomotion",
+    "spine",
+    "evaluation",
+]
 
 
 @pytest.mark.parametrize("path", ISAAC_ONLY, ids=lambda p: p.name)
@@ -35,6 +45,13 @@ def test_pure_packages_never_import_isaac():
             elif isinstance(node, ast.ImportFrom) and node.module:
                 mods = [node.module]
             for m in mods:
-                assert not m.startswith(("isaac", "omni", "pxr", "cat01.sim", "cat01.learning")), (
-                    f"{f.relative_to(REPO_ROOT)} imports {m}"
+                forbidden = (
+                    "isaac",
+                    "omni",
+                    "pxr",
+                    "mujoco",
+                    "cat01.sim",
+                    "cat01.mujoco_sim",
+                    "cat01.learning",
                 )
+                assert not m.startswith(forbidden), f"{f.relative_to(REPO_ROOT)} imports {m}"

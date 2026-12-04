@@ -16,12 +16,13 @@ CAT-01/
 │   ├── config.py            # load + validate robot.yaml -> RobotSpec
 │   ├── description/         # mass/torque budget [M1], URDF generator  [M2]
 │   ├── kinematics/          # leg FK/IK/Jacobian, spine, clearances    [M2]
-│   ├── control/             # actuator params + PD stability [M3]; PD control [M4-5]
-│   ├── sensors/             # IMU/contact processing, orientation       [M4-5]
-│   ├── locomotion/          # scripted gaits                            [M5]
-│   ├── spine/               # spine modes / controllers                 [M6]
-│   ├── evaluation/          # metrics, aggregation, statistics          [M7]
-│   ├── sim/                 # Isaac Lab ArticulationCfg   (Isaac only)  [M3]
+│   ├── control/             # DC-motor PD law, stability check, ScriptedController [M3-6]
+│   ├── sensors/             # RobotState: the simulator-neutral interface [M3]
+│   ├── locomotion/          # gait generator, Raibert feedback, behaviours [M5]
+│   ├── spine/               # rigid / locked / active spine controllers  [M6]
+│   ├── evaluation/          # Wilson/bootstrap/logistic stats, push analysis [M7]
+│   ├── mujoco_sim/          # MuJoCo model, env, push trials (mujoco)   [M3-7]
+│   ├── sim/                 # Isaac Lab ArticulationCfg   (Isaac only)  [M3, not run]
 │   ├── learning/            # tasks, rewards, PPO         (Isaac only)  [M8+]
 │   └── utils/               # doctor, seeding, run manifests            [M1]
 ├── assets/                  # USD robot + environments (small, text USD only)
@@ -56,11 +57,12 @@ CAT-01/
           │ scripts/  (CLI entry points)  │
           └──────────────┬────────────────┘
           ┌──────────────▼────────────────┐
-  GPU     │ cat01.sim   cat01.learning    │  may import isaacsim / isaaclab / torch
-  only    └──────────────┬────────────────┘
+  sim     │ cat01.mujoco_sim (CPU)        │  may import mujoco
+  layer   │ cat01.sim  cat01.learning     │  may import isaacsim / isaaclab / torch (GPU)
+          └──────────────┬────────────────┘
           ┌──────────────▼────────────────┐
-  any     │ kinematics control sensors    │  NumPy + PyYAML only
-  machine │ locomotion spine evaluation   │  -> unit-tested on the Mac and in CI
+  any     │ kinematics control sensors    │  NumPy + PyYAML only; never imports a simulator
+  machine │ locomotion spine evaluation   │  -> unit-tested on the Mac and in CI (enforced by a test)
           │ description config utils      │
           └───────────────────────────────┘
 ```
@@ -85,5 +87,6 @@ host only does what genuinely needs physics.
 | Tier | Folder | Runs where | Marker |
 |---|---|---|---|
 | Unit | `tests/unit/` | Mac, CI | — |
+| MuJoCo | `tests/mujoco/` | Mac, CI | skipped if `mujoco` missing |
 | Simulation | `tests/simulation/` | GPU host | `@pytest.mark.isaac` (auto-skipped elsewhere) |
 | Integration | `tests/integration/` | GPU host | `isaac` — full launch → step → metrics path (M4+) |

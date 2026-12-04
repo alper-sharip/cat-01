@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0 — Milestones 3–7 in MuJoCo (2026-12-03)
+
+### Added
+- MuJoCo backend (`cat01.mujoco_sim`): model from the URDF, env, push trials;
+  `RobotState` as the simulator-neutral interface; DC-motor PD law shared with Isaac Lab.
+- Scripted locomotion: gait generator (trot, walk, turn, reverse, crouch), Raibert
+  foot placement, stand-up behaviour; spine controllers for rigid/locked/active.
+- Scripts: `validate_physics.py` (M4), `evaluate_locomotion.py` (M5–M6),
+  `tune_controllers.py`, `run_push_experiment.py` (M7), `explore_spine_stiffness.py`,
+  `view_mujoco.py`, `render_video.py`. Reports in `results/reports/`, figures in
+  `results/figures/`.
+- Statistics: Wilson intervals, logistic critical impulse, (paired) bootstrap.
+- `docs/locomotion.md`, ADR 0006; 100+ tests including MuJoCo tests in CI.
+
+### Changed
+- Spine limits yaw ±26° → ±20°, pitch ±35° → ±30°: the M2 clearance check missed an
+  edge-to-edge overlap that MuJoCo's exact distance found. The check now samples edges.
+- IK `clamp=True` projects unreachable targets onto the workspace edge (controllers never crash).
+- The env recomputes derived quantities after stepping (the CoM/contacts were one step stale).
+
+### Fixed (analysis)
+- The M7 analysis first used a "recovered" outcome that undisturbed trotting robots fail;
+  it now uses the pre-registered fall-based outcome plus a calibration step.
+
 ## 0.3.0-dev — Milestone 3, code written, not yet run (2026-12-03)
 
 ### Added

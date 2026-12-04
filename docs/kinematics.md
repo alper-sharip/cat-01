@@ -87,6 +87,30 @@ the whole spine range, and another test records the old collision. For
 hardware, a tapered "waist" would give back yaw range without lengthening the
 body.
 
+## Finding (M4): the M2 check itself was wrong
+
+MuJoCo's exact convex distance showed the segments still **overlapped by
+3.2 mm** at combined yaw ±26° and pitch ±35°. The M2 check only tested box
+*corners*, but two boxes can interpenetrate edge-to-edge with every corner
+outside the other box. The M2 code's docstring described the corner check as
+"exact for these box-on-box cases near the joint". That was never verified,
+and it was wrong.
+
+- The check now samples points along all 12 edges of each box, and a test pins
+  it to MuJoCo's exact distance to within 0.5 mm at 25 spine poses.
+- The limits are now **yaw ±20°, pitch ±30°**. The exact clearance at the
+  worst corner is **2.08 mm**.
+
+| Limits (gap 3 cm) | Worst exact clearance |
+|---|---|
+| ±26° / ±35° (M2) | −3.24 mm (overlap) |
+| ±23° / ±30° | +0.19 mm |
+| **±20° / ±30° (chosen)** | **+2.08 mm** |
+| ±20° / ±23° | +4.59 mm |
+
+Lesson: verify a geometric approximation against an exact method before
+trusting it.
+
 ## The URDF
 
 `cat01-urdf` writes `assets/robot/cat01.urdf` from `robot.yaml`; `cat01-urdf

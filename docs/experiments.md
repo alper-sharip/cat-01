@@ -1,6 +1,8 @@
 # Experimental Protocol
 
-*Status: protocol design. No experiment has been run yet.*
+*Status: Experiments 1–2 run in MuJoCo with scripted control (Milestone 7);
+Experiments 3–4 planned for M9. See "As run" below for exactly what was done
+and how it differs from this plan.*
 
 ## Rules that apply to every experiment
 
@@ -67,3 +69,34 @@ behaviour produces any benefit.
 `results/<experiment>/<run_id>/` with `manifest.json`, `episodes.csv`,
 `summary.csv`; figures to `results/figures/` produced only by scripts, never
 by hand.
+
+## As run — Experiments 1–2 (Milestone 7, MuJoCo, scripted control)
+
+Config: `experiments/disturbance_recovery/config.yaml`. Code:
+`src/cat01/mujoco_sim/push.py`, `scripts/tune_controllers.py`,
+`scripts/run_push_experiment.py`. Report:
+[`results/reports/m7_push_recovery.md`](../results/reports/m7_push_recovery.md).
+
+**Procedure**
+1. **Tuning (seeds ≥ 1000 only).** Stage 1: Raibert gain ∈ {0, 0.05, 0.1, 0.15,
+   0.2} on the locked condition. Stage 2: active-spine k_lat ∈ {−0.6 … 0.6} ×
+   k_pitch ∈ {−0.1, 0, 0.1}. Rule: highest success rate, with ties going to the
+   smaller gain. 144 trials per setting.
+2. **Evaluation (seeds 0–9).** 3 conditions × 2 states (stand, trot 0.15 m/s) ×
+   4 directions × 9 impulses (0.6–4.0 N·s) × 3 durations (0.04, 0.1, 0.2 s)
+   × 10 seeds = 6,480 trials.
+3. **Paired design.** Each seed fixes ground friction (U[0.6, 1.0]), push delay
+   (U{0…0.4 s}, a full trot cycle) and direction jitter (±10°), identically
+   for every condition. Condition differences are estimated with a paired
+   bootstrap over matched disturbances.
+4. **Push.** A constant force for the duration, split between the two
+   segments in proportion to their subtree masses (≈ through the whole-robot CoM).
+
+**Deviations from the plan above (and why)**
+| Plan | As run | Reason |
+|---|---|---|
+| ≥ 100 episodes per condition per disturbance level | 30 per (condition, state, direction, impulse); 270 per critical-impulse fit | CPU-only budget (2 cores). CIs are reported so the precision is visible |
+| Success: roll/pitch within ±10° within 2 s | No body–ground contact and tilt > 60° never reached; then tilt < 8° **and** roll/pitch rate < 1 rad/s held for 0.3 s within the 3 s window | A rate condition prevents counting a robot that is still swinging through upright as "recovered" |
+| Push at front-segment CoM | Split across segments ≈ at whole-robot CoM | Applying it to one segment would favour one spine condition |
+| Magnitudes as impulse relative to m·√(g·h) | Absolute impulse in N·s (the scale m·√(g·h) = 1.49 N·s is noted) | Same robot mass in every condition, so normalising changes nothing |
+| Experiment 2's controller ladder (offsets → reactive → learned) | Only the reactive scripted controller so far | Learned controllers are M9 |

@@ -7,11 +7,11 @@ until its exit criteria are met and checked.
 |---|---|---|---|
 | 1 | Repository, documentation, dev environment | ✅ (see exit criteria) | Mac |
 | 2 | Mechanical model and joint configuration (kinematics + URDF) | ✅ (see exit criteria) | Mac |
-| 3 | Import CAT-01 into Isaac Sim | 🔨 code written, not yet run | GPU host |
-| 4 | Validate articulation, physics, collisions | ⬜ | GPU host |
-| 5 | Conventional (scripted) locomotion | ⬜ | both |
-| 6 | Articulated spine vs locked spine | ⬜ | both |
-| 7 | Disturbance-recovery experiments | ⬜ | GPU host |
+| 3 | Simulate CAT-01: **MuJoCo ✅**; Isaac Sim 🔨 (code written, not run, no GPU) | ✅ / 🔨 | Mac / GPU host |
+| 4 | Validate articulation, physics, collisions (MuJoCo) | ✅ | Mac |
+| 5 | Conventional (scripted) locomotion (MuJoCo) | ✅ | Mac |
+| 6 | Articulated spine vs locked spine (MuJoCo) | ✅ | Mac |
+| 7 | Disturbance-recovery experiments (MuJoCo, scripted) | ✅ | Mac |
 | 8 | PPO training pipeline in Isaac Lab | ⬜ | GPU host |
 | 9 | Adaptive spine + self-righting policies | ⬜ | GPU host |
 | 10 | Evaluation, figures, write-up | ⬜ | both |
@@ -100,3 +100,63 @@ generated from the spec and verified before any simulator touches it.
 - [ ] `launch_sim.py --check` passes on PhysX
 - [ ] `launch_sim.py --check` passes on Newton (or the difference is documented)
 - [ ] Robot viewed over livestream; screenshot in `results/figures/`
+
+## Milestones 3–7 on MuJoCo (no GPU available; ADR 0006)
+
+Everything below ran on CPU and is reproducible with the scripts named. All
+results are **MuJoCo, scripted control**.
+
+### M3: Simulate CAT-01 ✅ (MuJoCo) · Isaac Lab code 🔨
+- `cat01.mujoco_sim`: the model is built from the same URDF (free joint, floor,
+  armature, one torque motor per joint) with the same DC-motor PD law as Isaac Lab.
+- It stands at 0.116 m (expected 0.118) with < 0.5° tilt. Peak leg torque is
+  0.151 N·m, vs 0.147 N·m from the M1 hand budget.
+- `scripts/view_mujoco.py` gives an interactive viewer on the Mac (`mjpython`),
+  and `scripts/render_video.py` renders MP4s.
+- Still open: the Isaac Lab exit criteria in the M3 detail section above.
+
+### M4: Physics validation ✅
+Report: `results/reports/m4_validation.md` (`scripts/validate_physics.py`).
+- Mass matches the spec to the gram. Free fall matches the integrator's discrete
+  solution exactly, and the expected first-order Euler offset to 2.45 mm.
+- **Finding:** the M2 segment-clearance check missed edge-to-edge overlap. With
+  MuJoCo's exact distance, the segments overlapped by 3.2 mm. Limits are now yaw
+  ±20° / pitch ±30°, with 2.08 mm clearance. The check is fixed and pinned to
+  MuJoCo in a test.
+- Results are insensitive to dt (1–4 ms). The robot can't stand without
+  armature, and trotting depends noticeably on the armature estimate, so it needs
+  system identification (M11).
+
+### M5: Scripted locomotion ✅
+Report: `results/reports/m5_m6_locomotion.md`; design: `docs/locomotion.md`.
+- Stand, walk, trot, turn, reverse, crouch and stand-up from a collapse: 0 falls
+  in 135 runs, and 15/15 stand-ups. Speed tracking is within ~3 % (straight) and
+  ~7 % (turning).
+- Raibert foot-placement feedback was tuned on separate seeds.
+
+### M6: Rigid vs locked vs active spine ✅
+- Straight trotting: the active spine gives slightly less body tilt (e.g. 3.55°
+  → 3.24° RMS at 0.25 m/s).
+- **Turning: the naive turn-assist hurts.** Turning in place under-turns by 13 %,
+  wobbles 4× more and crab-walks at 7 cm/s. Trot + turn costs 19 % more energy.
+  Spine and gait need coordinating, which is a target for M9.
+
+### M7: Push recovery (Experiments 1–2) ✅
+Report: `results/reports/m7_push_recovery.md`. 6,480 trials, paired design,
+gains tuned beforehand on separate seeds.
+- **H2 disconfirmed:** the locked spine falls 3.1 pp more often than the rigid
+  body (95 % CI −3.8 to −2.3).
+- **H1 not supported as pre-registered:** the active spine falls 1.0 pp less
+  than locked (CI +0.5 to +1.6), but the critical-impulse CIs overlap. Active is
+  still 2.0 pp worse than rigid.
+- Exploratory (not pre-registered): a 5× stiffer locked spine closes about half
+  the gap to rigid (`results/reports/m7_explore_spine_stiffness.md`).
+- **Analysis correction, disclosed:** the first analysis used a "recovered"
+  outcome that undisturbed trotting robots fail 30/30. The report now uses the
+  pre-registered fall-based outcome, with a built-in calibration step.
+
+### Before M8: what the scripted results say to do next
+1. Treat spine **stiffness** as a design variable, not just "locked vs active".
+2. Make the gait generator spine-aware (plan front feet in the rear frame), or
+   let the learned policy own both.
+3. Re-run M7 in Isaac Lab once training starts, as a cross-simulator check.

@@ -18,8 +18,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "yourdfpy>=0.0.56"]  # yourdfpy: independent URDF check
-# Plots and tables for results. Kept optional so the core stays lightweight.
-analysis = ["matplotlib>=3.8", "pandas>=2.1"]
+# CPU simulation backend used for Milestones 3-7 (runs natively on the Mac).
+mujoco = ["mujoco>=3.3"]
+# Plots for results. Kept optional so the core stays lightweight.
+analysis = ["matplotlib>=3.8"]
 # NOTE: torch, isaacsim and isaaclab are deliberately NOT listed here.
 # On the GPU host they are installed by Isaac Lab's own installer, which pins
 # exact versions; listing them here would fight that pin.

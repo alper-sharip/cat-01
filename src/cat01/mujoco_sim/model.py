@@ -35,17 +35,33 @@ def build_spec(spec: RobotSpec, sim_cfg: dict, condition: str = "active") -> muj
     s.option.integrator = getattr(mujoco.mjtIntegrator, f"mjINT_{mj['integrator'].upper()}")
     s.option.gravity = sim_cfg["physics"]["gravity"]
 
+    # The URDF parser turns on discardvisual, which would also drop the floor's
+    # material. URDF visuals are already gone at this point, so turning it off
+    # changes no geometry (checked: same 16 collision geoms).
+    s.compiler.discardvisual = False
     s.body("rear_segment").add_freejoint(name="root")
     if condition == "rigid":
         for name in joints.spine_joint_names(spec):
             s.delete(s.joint(name))
 
     s.worldbody.add_light(pos=[0, 0, 3], dir=[0, 0, -1], diffuse=[0.8, 0.8, 0.8])
+    # Checkerboard floor (20 cm squares) so motion is visible in the viewer/videos.
+    s.add_texture(
+        name="grid",
+        type=mujoco.mjtTexture.mjTEXTURE_2D,
+        builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
+        width=256,
+        height=256,
+        rgb1=[0.82, 0.84, 0.86],
+        rgb2=[0.68, 0.71, 0.74],
+    )
+    mat = s.add_material(name="grid", texrepeat=[5, 5], texuniform=True, reflectance=0.05)
+    mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "grid"
     s.worldbody.add_geom(
         name="floor",
         type=mujoco.mjtGeom.mjGEOM_PLANE,
         size=[20, 20, 0.1],
-        rgba=[0.55, 0.6, 0.65, 1],
+        material="grid",
     )
     for g in s.geoms:
         g.friction = [mj["friction"], 0.005, 0.0001]

@@ -24,3 +24,18 @@ are always reported per controller type; they are never pooled.
   need hardware data (M11).
 - Self-righting from *every* orientation is not assumed; the goal is to map
   where it works and why it fails.
+
+## Status after Milestone 7 (MuJoCo, scripted control only)
+
+| ID | Status | Evidence |
+|---|---|---|
+| H1 | **Not supported** by its pre-registered criterion: critical-impulse CIs overlap in all 8 state × direction cells. A small paired effect exists: the active spine falls 1.0 pp [0.5, 1.6] less than locked | `results/reports/m7_push_recovery.md` |
+| H2 | **Disconfirmed:** the locked spine falls 3.1 pp [2.3, 3.8] more than rigid, consistently across states and directions | same |
+| H3 | Not yet tested (M9) | — |
+| H4 | Not yet tested on terrain (M9). Flat-ground trotting: slightly less tilt with the active spine; turning is worse | `results/reports/m5_m6_locomotion.md` |
+| H5 | Flat-ground trotting: no energy difference. Trot + turn: active costs 19 % more | same |
+
+These results are about **this scripted active controller** in **simulation**. They
+don't show that an active spine can't help; they show that a naive reactive one
+doesn't help much, and that a compliant spine joint has a stability cost that any
+controller must first pay back.

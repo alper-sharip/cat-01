@@ -9,22 +9,45 @@ stability, disturbance recovery and dynamic locomotion of a compact quadruped?
 CAT-01 answers it with a controlled ablation — **rigid vs locked vs active
 spine** on the same 12-DOF-leg robot.
 
-> **Project status: Milestones 1–2 of 11 complete; Milestone 3 code written but
-> not yet run** (waiting on a GPU machine). Design documents, a validated robot
-> spec, leg/spine kinematics, a tested URDF and the Isaac Lab robot config
-> exist. The robot has **not been simulated yet**, and there are no
-> controllers, trained policies or experimental results. See [docs/milestones.md](docs/milestones.md).
+> **Project status: Milestones 1–7 of 11 complete in MuJoCo (CPU), with
+> scripted control.** The robot stands, walks, trots, turns and recovers from
+> pushes in simulation, and the first spine experiments have been run. The
+> Isaac Lab version is written but **not yet run** (no GPU), and there are **no
+> learned policies yet** (Milestones 8–9). All results below are simulation
+> results.
+
+## First results (MuJoCo, scripted control, 6,480 push trials)
+
+![push survival](results/figures/m7_push_survival.png)
+
+- **A spine joint held stiff by a position controller costs stability:** the
+  locked spine falls 3.1 percentage points more often than a rigid body on
+  identical pushes (95 % CI 2.3–3.8).
+- **A simple reactive spine controller wins back about a third of that**
+  (+1.0 pp vs locked, CI 0.5–1.6). That's too small to move the critical push
+  impulse, so hypothesis H1 is *not supported* yet.
+- **Bending the spine into turns, done naively, makes turning worse**: the gait
+  and spine need coordinating, which is the job the learned policy gets next.
+
+Details: [push recovery](results/reports/m7_push_recovery.md) ·
+[locomotion](results/reports/m5_m6_locomotion.md) ·
+[physics validation](results/reports/m4_validation.md). See [docs/milestones.md](docs/milestones.md).
 
 ## What works today
 
 ```bash
 git clone https://github.com/alper-sharip/cat-01.git && cd cat-01
-make setup          # python3 -m venv .venv && pip install -e ".[dev]"
-make test           # unit tests (Isaac tests auto-skip without a GPU)
+make setup          # python3 -m venv .venv && pip install -e ".[dev,mujoco,analysis]"
+make test           # unit + MuJoCo tests (Isaac tests auto-skip without a GPU)
+mjpython scripts/view_mujoco.py      # watch it walk (macOS: use mjpython for the viewer)
 make doctor         # what can this machine run? (local-dev / gpu-host)
 make budget         # first-order mass / torque / fall-time budget
 make urdf           # regenerate assets/robot/cat01.urdf from configs/robot.yaml
 ```
+
+Reproduce the results: `python scripts/validate_physics.py`,
+`python scripts/evaluate_locomotion.py`, `python scripts/tune_controllers.py`,
+`python scripts/run_push_experiment.py` (≈10 min on 2 cores).
 
 `make budget` prints, from `configs/robot.yaml`:
 
@@ -41,10 +64,10 @@ These are hand-calculation estimates, **not simulation results**.
 
 | | |
 |---|---|
-| Body | two 110 × 90 × 50 mm segments + head (≈30 cm long), joined by a yaw (±26°) → pitch (±35°) universal joint |
+| Body | two 110 × 90 × 50 mm segments + head (≈30 cm long), joined by a yaw (±20°) → pitch (±30°) universal joint |
 | Legs | 4 × (hip ab/ad, hip flex, knee); 70 mm thigh, 70 mm shank |
 | DOF | 14 actuated (12 leg + 2 spine); tail is an optional later extension |
-| Sim stack | Isaac Lab 3.0 · Isaac Sim 6.2 / PhysX (Newton also configured) · Python 3.12 · PyTorch (PPO) |
+| Sim stack | MuJoCo (CPU, M3–M7) · Isaac Lab 3.0 + Isaac Sim 6.2 (GPU, from M8) · Python 3.12 · PyTorch (PPO) |
 | Dev setup | Mac for code + unit tests; remote Linux RTX GPU for simulation/training |
 
 ## Documentation
@@ -52,6 +75,7 @@ These are hand-calculation estimates, **not simulation results**.
 - [Feasibility & prior work (incl. MIT CSAIL Felis)](docs/feasibility.md)
 - [Mechanical architecture & 14-DOF trade study](docs/mechanical_design.md)
 - [Kinematics & robot description (URDF)](docs/kinematics.md)
+- [Locomotion & spine control](docs/locomotion.md)
 - [Simulation setup & version compatibility](docs/simulation_setup.md) · [GPU host setup](docs/gpu_host_setup.md)
 - [Repository architecture](docs/architecture.md)
 - [Research questions](docs/research_questions.md) · [Experimental protocol](docs/experiments.md)
