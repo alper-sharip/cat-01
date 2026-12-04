@@ -32,3 +32,10 @@ acceptance:                # Milestone 3 "stands still" check in scripts/launch_
   hold_time: 8.0           # s measured after settling
   max_height_error: 0.015  # m, root height vs expected standing height
   max_tilt_deg: 5.0        # body roll/pitch
+mujoco:
+  # CPU development backend (Milestones 3-7). Runs natively on the Mac.
+  timestep: 0.002          # 500 Hz physics; PD torque recomputed every step
+  integrator: implicitfast # implicit in velocity: robust with stiff contacts
+  control_hz: 50           # gait / spine targets updated at 50 Hz
+  friction: 0.8            # MuJoCo uses one sliding coefficient per geom
+  fall_tilt_deg: 60.0      # tilt beyond this counts as a fall

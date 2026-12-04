@@ -78,3 +78,38 @@ def test_standing_knee_sag_is_small():
     stand = next(r for r in budget.torque_table(SPEC) if r.case.name == "stand")
     sag = stand.knee_torque / actuator.gains_from_config(SIM).kp
     assert np.degrees(sag) < 2.0
+
+
+def test_dc_motor_torque_follows_torque_speed_curve():
+    f = actuator.dc_motor_torque
+    # at rest, a big error saturates at stall
+    assert f(0.0, 0.0, 10.0, 8.0, 0.2, 1.5, 6.0) == pytest.approx(1.5)
+    # spinning forward at half speed: only half the forward torque is left
+    assert f(0.0, 3.0, 10.0, 8.0, 0.0, 1.5, 6.0) == pytest.approx(0.75)
+    # at no-load speed nothing is left to push forward
+    assert f(0.0, 6.0, 10.0, 8.0, 0.0, 1.5, 6.0) == pytest.approx(0.0)
+    # braking while spinning forward is limited by the effort limit (stall)
+    assert f(0.0, 3.0, -10.0, 8.0, 0.0, 1.5, 6.0) == pytest.approx(-1.5)
+    # small errors are plain PD
+    assert f(0.0, 0.0, 0.01, 8.0, 0.2, 1.5, 6.0) == pytest.approx(0.08)
+
+
+def test_robot_state_angles():
+    from cat01.sensors.state import RobotState
+
+    z = np.zeros(14)
+    s = RobotState(
+        0.0,
+        z,
+        z,
+        z,
+        np.zeros(3),
+        np.array([1.0, 0, 0, 0]),
+        np.zeros(3),
+        np.zeros(3),
+        np.array([np.sin(0.1), 0.0, -np.cos(0.1)]),
+        np.zeros(4, bool),
+    )
+    assert s.pitch == pytest.approx(0.1)
+    assert s.roll == pytest.approx(0.0)
+    assert s.tilt == pytest.approx(0.1)

@@ -85,3 +85,33 @@ def stability_report(spec: RobotSpec, gains: PDGains, dt: float) -> dict[str, di
             "damping_ratio": gains.kd / (2 * np.sqrt(gains.kp * total)),
         }
     return out
+
+
+def dc_motor_torque(
+    q: np.ndarray,
+    qd: np.ndarray,
+    q_target: np.ndarray,
+    kp: np.ndarray | float,
+    kd: np.ndarray | float,
+    stall_torque: np.ndarray | float,
+    max_velocity: np.ndarray | float,
+    effort_limit: np.ndarray | float | None = None,
+) -> np.ndarray:
+    """PD torque clipped by a linear DC-motor torque-speed curve.
+
+    Mirrors Isaac Lab's ``DCMotor`` so controllers behave the same in MuJoCo
+    and Isaac Lab:
+
+        tau_max(qd) = clip(stall * (1 - qd / qd_max), -inf, limit)
+        tau_min(qd) = clip(stall * (-1 - qd / qd_max), -limit, +inf)
+
+    Intuition: a motor spinning forward at full no-load speed has no torque
+    left to push forward, but can brake with up to 2x stall (it's being
+    back-driven). ``effort_limit`` defaults to the stall torque.
+    """
+    limit = stall_torque if effort_limit is None else effort_limit
+    tau = kp * (q_target - q) - kd * qd
+    ratio = qd / max_velocity
+    tau_max = np.minimum(stall_torque * (1.0 - ratio), limit)
+    tau_min = np.maximum(stall_torque * (-1.0 - ratio), -limit)
+    return np.clip(tau, tau_min, tau_max)

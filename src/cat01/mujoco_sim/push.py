@@ -1,0 +1,169 @@
+"""Push-recovery trials (Experiment 1 / 2) in MuJoCo.
+
+One trial: settle -> random delay (so the push lands at a random gait
+phase) -> push for ``duration`` -> observe for ``observe`` seconds.
+
+The push is a constant force split between the two body segments in
+proportion to their subtree masses, so it acts approximately at the
+whole-robot centre of mass and does not favour either spine condition.
+
+Randomised per seed (identically across conditions, so conditions are
+compared on the *same* disturbances): ground friction, push delay, and a
+small jitter on push direction.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass
+from multiprocessing import Pool
+
+import numpy as np
+
+from cat01.config import REPO_ROOT, load_yaml
+from cat01.control.controller import ScriptedController
+from cat01.locomotion.gait import Command
+from cat01.mujoco_sim.env import Cat01MujocoEnv
+from cat01.spine.controllers import ActiveSpineGains
+
+DIRECTIONS_DEG = {"forward": 0.0, "left": 90.0, "backward": 180.0, "right": 270.0}
+STATES = {"stand": Command(), "trot": Command(vx=0.15)}
+
+
+@dataclass(frozen=True)
+class TrialSpec:
+    condition: str
+    state: str
+    direction: str
+    impulse: float  # N·s
+    duration: float  # s
+    seed: int
+    raibert_gain: float = 0.0
+    k_lat: float = 0.0
+    k_pitch_rate: float = 0.0
+    k_turn: float = 0.3
+    settle: float = 1.5
+    observe: float = 3.0
+
+
+@dataclass
+class TrialResult:
+    success: bool
+    fell: bool
+    fall_time: float | None  # s after push start
+    recovery_time: float | None  # s after push end
+    max_displacement: float  # m, horizontal CoM deviation from undisturbed path
+    max_ang_vel: float  # rad/s, base roll/pitch rate magnitude
+    max_tilt_deg: float
+    energy: float  # J, mechanical energy sum |tau*qd| dt over the trial window
+    friction: float
+    delay: float
+
+
+RECOVERY_TILT = math.radians(8.0)
+RECOVERY_RATE = 1.0  # rad/s
+RECOVERY_HOLD = 0.3  # s
+
+
+def _yaw(q: np.ndarray) -> float:
+    w, x, y, z = q
+    return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+
+
+def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
+    rng = np.random.default_rng(t.seed)
+    friction = float(rng.uniform(0.6, 1.0))
+    delay_steps = int(rng.integers(0, 21))  # 0-0.4 s = one trot cycle at 50 Hz
+    jitter = math.radians(float(rng.uniform(-10.0, 10.0)))
+
+    env = Cat01MujocoEnv(t.condition)
+    floor = env.geoms["floor"]
+    env.model.geom_friction[:, 0] = friction
+    env.model.geom_friction[floor, 0] = friction
+    loc = (
+        load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
+        if locomotion_cfg is None
+        else locomotion_cfg
+    )
+    loc = {k: dict(v) for k, v in loc.items()}
+    for gait in ("trot", "walk"):
+        loc[gait]["raibert_gain"] = t.raibert_gain
+    gains = ActiveSpineGains(k_turn=t.k_turn, k_lat=t.k_lat, k_pitch_rate=t.k_pitch_rate)
+    ctl = ScriptedController(env.spec, t.condition, loc, gains)
+    cmd = STATES[t.state]
+    T = env.control_dt
+    s = env.reset()
+
+    for _ in range(int(round(t.settle / T)) + delay_steps):
+        s = env.step(ctl.compute(s, cmd, T))
+    if env.fallen(s):  # should never happen: falling before the push is a setup bug
+        raise RuntimeError(f"robot fell before the push: {t}")
+
+    com0 = env.com()[:2]
+    t0 = s.t
+    heading = _yaw(s.base_quat)
+    a = heading + math.radians(DIRECTIONS_DEG[t.direction]) + jitter
+    force = t.impulse / t.duration * np.array([math.cos(a), math.sin(a), 0.0])
+    m_front = env.model.body_subtreemass[env._front]
+    m_total = env.model.body_subtreemass[env._root]
+    v_cmd_world = np.array([math.cos(heading), math.sin(heading)]) * cmd.vx
+
+    def deviation() -> float:
+        expected = com0 + v_cmd_world * (env.data.time - t0)
+        return float(np.linalg.norm(env.com()[:2] - expected))
+
+    max_disp = max_rate = max_tilt = energy = 0.0
+    fell, fall_time, rec_time, calm_since = False, None, None, None
+    push_steps = max(1, int(round(t.duration / T)))
+    total_steps = push_steps + int(round(t.observe / T))
+    for k in range(total_steps):
+        if k < push_steps:
+            env.data.xfrc_applied[:] = 0.0
+            env.data.xfrc_applied[env._front, :3] = force * m_front / m_total
+            env.data.xfrc_applied[env._root, :3] = force * (1 - m_front / m_total)
+        elif k == push_steps:
+            env.data.xfrc_applied[:] = 0.0
+        s = env.step(ctl.compute(s, cmd, T))
+        energy += env.mechanical_power() * T
+        rate = float(np.linalg.norm(s.base_ang_vel_b[:2]))
+        max_disp = max(max_disp, deviation())
+        max_rate = max(max_rate, rate)
+        max_tilt = max(max_tilt, s.tilt)
+        if env.fallen(s):
+            fell, fall_time = True, s.t - t0
+            break
+        if k >= push_steps:
+            calm = s.tilt < RECOVERY_TILT and rate < RECOVERY_RATE
+            if calm and calm_since is None:
+                calm_since = s.t
+            elif not calm:
+                calm_since = None
+            if rec_time is None and calm_since is not None and s.t - calm_since >= RECOVERY_HOLD:
+                rec_time = calm_since - (t0 + push_steps * T)
+    success = (not fell) and rec_time is not None
+    return TrialResult(
+        success,
+        fell,
+        fall_time,
+        rec_time,
+        max_disp,
+        max_rate,
+        math.degrees(max_tilt),
+        energy,
+        friction,
+        delay_steps * T,
+    )
+
+
+def _run(args):
+    spec, loc = args
+    return {**asdict(spec), **asdict(run_trial(spec, loc))}
+
+
+def run_trials(specs: list[TrialSpec], processes: int = 1, locomotion_cfg: dict | None = None):
+    """Run many trials (optionally in parallel); returns a list of flat dict rows."""
+    jobs = [(s, locomotion_cfg) for s in specs]
+    if processes <= 1:
+        return [_run(j) for j in jobs]
+    with Pool(processes) as pool:
+        return pool.map(_run, jobs, chunksize=8)

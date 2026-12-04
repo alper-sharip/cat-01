@@ -1,13 +1,18 @@
-# Scripted (non-learned) locomotion baselines. STATUS: PLANNED — Milestone 5.
-# Values are starting guesses for a ~0.11 m stance height robot.
+# Scripted (non-learned) locomotion baselines — Milestone 5.
+# Tuned by hand in MuJoCo on the nominal robot; see docs/locomotion.md for
+# the measured performance of each gait.
 stand:
   height: 0.11
 trot:
   frequency_hz: 2.5
-  step_height: 0.025
   duty_factor: 0.55
+  step_height: 0.025
+  max_stride: 0.06
+  raibert_gain: 0.0        # set by the M5 tuning below; 0 = open loop
 walk:
   frequency_hz: 1.2
-  step_height: 0.02
   duty_factor: 0.75
+  step_height: 0.02
+  max_stride: 0.06
+  raibert_gain: 0.0
 # Joint PD gains live in configs/simulation.yaml (actuators section).

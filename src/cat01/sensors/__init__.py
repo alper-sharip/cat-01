@@ -1,1 +1,1 @@
-"""IMU/contact processing and body-orientation estimation. PLANNED: Milestones 4-5 (pure Python)."""
+"""Simulator-independent robot state (``state.RobotState``); estimation later."""

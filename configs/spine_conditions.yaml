@@ -12,7 +12,7 @@ conditions:
   locked:
     label: "B. Locked articulated body"
     spine_joint: revolute
-    controller: hold_zero        # high-gain PD to 0 rad, same actuator limits
+    controller: hold_zero        # PD to 0 rad, same gains and actuator limits as active
   active:
     label: "C. Active spine"
     spine_joint: revolute
