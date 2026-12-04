@@ -9,10 +9,11 @@ stability, disturbance recovery and dynamic locomotion of a compact quadruped?
 CAT-01 answers it with a controlled ablation — **rigid vs locked vs active
 spine** on the same 12-DOF-leg robot.
 
-> **Project status: Milestones 1–2 of 11 complete.** Design documents, a
-> validated robot spec, leg/spine kinematics and a generated, tested URDF
-> exist. The robot has **not been loaded into a physics simulator yet**, and
-> there are no controllers, trained policies or experimental results. See [docs/milestones.md](docs/milestones.md).
+> **Project status: Milestones 1–2 of 11 complete; Milestone 3 code written but
+> not yet run** (waiting on a GPU machine). Design documents, a validated robot
+> spec, leg/spine kinematics, a tested URDF and the Isaac Lab robot config
+> exist. The robot has **not been simulated yet**, and there are no
+> controllers, trained policies or experimental results. See [docs/milestones.md](docs/milestones.md).
 
 ## What works today
 
@@ -43,7 +44,7 @@ These are hand-calculation estimates, **not simulation results**.
 | Body | two 110 × 90 × 50 mm segments + head (≈30 cm long), joined by a yaw (±26°) → pitch (±35°) universal joint |
 | Legs | 4 × (hip ab/ad, hip flex, knee); 70 mm thigh, 70 mm shank |
 | DOF | 14 actuated (12 leg + 2 spine); tail is an optional later extension |
-| Sim stack | Isaac Sim 6.2 · Isaac Lab 3.0 · PhysX · Python 3.12 · PyTorch (PPO) |
+| Sim stack | Isaac Lab 3.0 · Isaac Sim 6.2 / PhysX (Newton also configured) · Python 3.12 · PyTorch (PPO) |
 | Dev setup | Mac for code + unit tests; remote Linux RTX GPU for simulation/training |
 
 ## Documentation
@@ -51,7 +52,7 @@ These are hand-calculation estimates, **not simulation results**.
 - [Feasibility & prior work (incl. MIT CSAIL Felis)](docs/feasibility.md)
 - [Mechanical architecture & 14-DOF trade study](docs/mechanical_design.md)
 - [Kinematics & robot description (URDF)](docs/kinematics.md)
-- [Simulation setup & version compatibility](docs/simulation_setup.md)
+- [Simulation setup & version compatibility](docs/simulation_setup.md) · [GPU host setup](docs/gpu_host_setup.md)
 - [Repository architecture](docs/architecture.md)
 - [Research questions](docs/research_questions.md) · [Experimental protocol](docs/experiments.md)
 - [Milestones](docs/milestones.md) · [Design decisions](docs/decisions/) · [References](docs/references.md)

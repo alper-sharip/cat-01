@@ -1,1 +1,1 @@
-"""Joint-space PD control and actuator models. PLANNED: Milestones 4-5 (pure Python core)."""
+"""Actuator parameters and PD stability checks (``actuator``); controllers from M4-5."""

@@ -1,7 +1,15 @@
 # Simulation Setup and Compatibility
 
-*Checked against NVIDIA documentation on 2026-12-03. Version pins live in
-`configs/platform.yaml`; update both together.*
+*Checked against NVIDIA documentation on 2026-12-03 and re-checked against the
+Isaac Lab v3.0.0 source in Milestone 3. Version pins live in
+`configs/platform.yaml`; update both together. Step-by-step host install:
+[gpu_host_setup.md](gpu_host_setup.md).*
+
+> **M3 correction.** Isaac Lab 3.0 GA installs the **Newton** physics engine by
+> default and runs **without Isaac Sim**. Isaac Sim (and PhysX) is an optional
+> `isaacsim` extra. Headless Newton training doesn't need an RTX GPU. The M1
+> PyTorch pin (2.10, CUDA 12.8) came from beta notes; GA installs PyTorch with
+> CUDA 13.0. See ADR 0005.
 
 ## The constraint: two machines
 
@@ -23,10 +31,10 @@ slowly.
 | Isaac Sim | **6.2.0** (GA) | 5.1.0 |
 | Isaac Lab | **3.0.0** (GA; `v3.0.0` tag / `release/3.0.0` branch) | 2.3.2 |
 | Python | 3.12 | 3.11 |
-| PyTorch | 2.10 (CUDA 12.8 wheels), installed by Isaac Lab | per Isaac Lab 2.3 installer |
+| PyTorch | CUDA 13.0 build, installed by Isaac Lab | per Isaac Lab 2.3 installer |
 | OS | Ubuntu 24.04 (22.04 still works but is deprecated) | Ubuntu 22.04 / 24.04 |
-| Linux driver | 595.58.03 (as listed for current Isaac Sim) | 580.65.06 |
-| Physics | PhysX | PhysX |
+| Linux driver | ≥ 580.65.06 (Isaac Lab); Isaac Sim's listed version for PhysX/rendering | 580.65.06 |
+| Physics | PhysX via Isaac Sim (default); Newton also configured | PhysX |
 
 **Why primary = 6.2 / 3.0:** it's the current GA pairing on NVIDIA's
 cross-product compatibility matrix, and starting a new project on the old line
@@ -76,9 +84,8 @@ Mac: view robot     ◀── Isaac Sim WebRTC livestream ──────┘
    small summaries (CSV, figures) come back, and the run's `manifest.json`
    always travels with them.
 
-Detailed host install steps will be written — and tested — in Milestone 3.
-They are intentionally not scripted yet: an untested install script is worse
-than none.
+Detailed host install steps: [gpu_host_setup.md](gpu_host_setup.md) (written in
+M3, still untested).
 
 ## ROS 2 (evaluation, not yet adopted)
 

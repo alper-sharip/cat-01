@@ -10,6 +10,5 @@ import pytest
 
 
 @pytest.mark.isaac
-def test_isaac_modules_importable():
-    assert importlib.util.find_spec("isaacsim") is not None
+def test_isaaclab_importable():
     assert importlib.util.find_spec("isaaclab") is not None

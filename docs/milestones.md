@@ -7,7 +7,7 @@ until its exit criteria are met and checked.
 |---|---|---|---|
 | 1 | Repository, documentation, dev environment | ✅ (see exit criteria) | Mac |
 | 2 | Mechanical model and joint configuration (kinematics + URDF) | ✅ (see exit criteria) | Mac |
-| 3 | Import CAT-01 into Isaac Sim | ⬜ | GPU host |
+| 3 | Import CAT-01 into Isaac Sim | 🔨 code written, not yet run | GPU host |
 | 4 | Validate articulation, physics, collisions | ⬜ | GPU host |
 | 5 | Conventional (scripted) locomotion | ⬜ | both |
 | 6 | Articulated spine vs locked spine | ⬜ | both |
@@ -72,13 +72,31 @@ generated from the spec and verified before any simulator touches it.
 **Design changes made in M2:** spine gap 2 → 3 cm, spine yaw ±30° → ±26°
 (collision found), hip offset 2.5 cm added, spine cross-block link added.
 
-## Milestone 3 — preview
+## Milestone 3 — detail
 
-1. Provision the GPU host; `cat01-doctor` → `gpu-host`.
-2. Convert `cat01.urdf` → USD with Isaac Lab's URDF converter (check the tool
-   path for Isaac Lab 3.0), and record the converter settings in a config file.
-3. Isaac Lab `ArticulationCfg` for CAT-01 that reads limits and gains from
-   `robot.yaml`.
-4. `scripts/launch_sim.py`: spawn CAT-01 on flat ground and hold the nominal
-   stance (from `body.nominal_stance`); view it over livestream.
-5. `isaac`-marked tests: joint names and limits in USD match `robot.yaml`.
+**Goal:** CAT-01 standing in Isaac Sim, with every number traceable to
+`robot.yaml` / `simulation.yaml`.
+
+| Deliverable | Where | State |
+|---|---|---|
+| Joint names, default pose, actuator groups (pure Python) | `src/cat01/description/joints.py` | ✅ tested |
+| Explicit-PD stability check, armature | `src/cat01/control/actuator.py` | ✅ tested |
+| Isaac Lab `ArticulationCfg` (URDF spawn, DCMotor, PhysX + Newton) | `src/cat01/sim/robot_cfg.py` | written, API-checked against v3.0.0 source, **not run** |
+| Stand-still launch + acceptance check | `scripts/launch_sim.py` | written, **not run** |
+| `isaac` tests (both backends) | `tests/simulation/test_launch_sim.py` | written, auto-skipped without Isaac |
+| GPU host install guide | `docs/gpu_host_setup.md` | written, **not tested** |
+| Decision record | ADR 0005 | ✅ |
+
+**Findings so far**
+- Isaac Lab 3.0 GA runs Newton without Isaac Sim; M1 PyTorch/CUDA pins corrected.
+- Explicit PD on the light leg links is unstable without armature (knee
+  spectral radius 28 → 0.90 with 0.005 kg·m² armature).
+
+**Exit criteria**
+- [x] Joint names in code == URDF; default pose inside limits; every joint in exactly one actuator group
+- [x] Configured gains are stable on every joint type (discrete check)
+- [x] Pure packages never import Isaac (enforced by a test)
+- [ ] GPU host provisioned; `cat01-doctor` → `gpu-host`
+- [ ] `launch_sim.py --check` passes on PhysX
+- [ ] `launch_sim.py --check` passes on Newton (or the difference is documented)
+- [ ] Robot viewed over livestream; screenshot in `results/figures/`

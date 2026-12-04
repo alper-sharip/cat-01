@@ -16,12 +16,12 @@ CAT-01/
 │   ├── config.py            # load + validate robot.yaml -> RobotSpec
 │   ├── description/         # mass/torque budget [M1], URDF generator  [M2]
 │   ├── kinematics/          # leg FK/IK/Jacobian, spine, clearances    [M2]
-│   ├── control/             # PD, actuator models                       [M4-5]
+│   ├── control/             # actuator params + PD stability [M3]; PD control [M4-5]
 │   ├── sensors/             # IMU/contact processing, orientation       [M4-5]
 │   ├── locomotion/          # scripted gaits                            [M5]
 │   ├── spine/               # spine modes / controllers                 [M6]
 │   ├── evaluation/          # metrics, aggregation, statistics          [M7]
-│   ├── sim/                 # Isaac Sim / Lab adapters    (Isaac only)  [M3+]
+│   ├── sim/                 # Isaac Lab ArticulationCfg   (Isaac only)  [M3]
 │   ├── learning/            # tasks, rewards, PPO         (Isaac only)  [M8+]
 │   └── utils/               # doctor, seeding, run manifests            [M1]
 ├── assets/                  # USD robot + environments (small, text USD only)

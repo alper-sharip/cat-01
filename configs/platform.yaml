@@ -1,6 +1,6 @@
 # Software platform pins for CAT-01. One place to change versions.
-# Checked against NVIDIA docs on 2026-12-03 — see docs/simulation_setup.md.
-# "verify" = confirm on the GPU host at Milestone 3 before relying on it.
+# Re-checked against the Isaac Lab v3.0.0 source/docs on 2026-12-03 (Milestone 3).
+# "verify" = confirm on the GPU host before relying on it.
 
 local_dev:
   # The development Mac: editing, docs, pure-Python modules, unit tests.
@@ -9,24 +9,28 @@ local_dev:
   python_recommended: "3.12"
 
 primary:
-  # Current GA pairing on NVIDIA's cross-product compatibility matrix.
-  isaac_sim: "6.2.0"
-  isaac_lab: "3.0.0"            # GA; use the v3.0.0 tag / release/3.0.0 branch (verify exact tag)
+  isaac_lab: "3.0.0"            # git tag v3.0.0; installed with uv from a checkout
+  isaac_sim: "6.2.0"            # OPTIONAL in Isaac Lab 3.0: the `isaacsim` extra.
+                                # Needed for our default PhysX backend and RTX rendering.
   python: "3.12"
-  torch: "2.10"                 # pinned by Isaac Lab 3.0 installer (verify on host)
-  cuda_wheels: "cu128"
-  physics_backend: physx        # Isaac Lab 3.0 also offers Newton; we start with PhysX
-  os: ["Ubuntu 24.04", "Ubuntu 22.04 (deprecated by NVIDIA)"]
-  nvidia_driver_linux: "595.58.03"
+  torch_cuda: "13.0"            # Isaac Lab 3.0 default env installs PyTorch with CUDA 13.0
+  physics_backend: isaacsim_physx   # alternative: newton_mjwarp (Isaac Lab 3.0 default)
+  os: ["Ubuntu 24.04", "Ubuntu 22.04+"]
+  nvidia_driver_linux_min: "580.65.06"   # Isaac Lab 3.0 minimum (CUDA 13 PyTorch)
+  isaac_sim_tested_driver: "595.58.03"   # listed on current Isaac Sim requirements page
 
 fallback:
-  # Older, widely used pairing if 3.0 blocks us (driver, cloud image, bug).
+  # Previous stable line. Isaac Lab 3.0 does not support Isaac Sim 5.1 or older,
+  # so this is an all-or-nothing switch, and our sim code would need porting
+  # (2.x uses AppLauncher, not launch_simulation).
   isaac_sim: "5.1.0"
   isaac_lab: "2.3.2"
   python: "3.11"
-  nvidia_driver_linux: "580.65.06"
 
 gpu:
-  # Isaac Sim needs RT cores. Data-centre A100/H100 are NOT supported.
-  minimum: "GeForce RTX 4080, 16 GB VRAM"
+  # With Isaac Sim (PhysX / rendering): RTX GPU with RT cores, >= 16 GB VRAM.
+  # A100/H100 (no RT cores) are NOT supported by Isaac Sim.
+  isaac_sim_minimum: "GeForce RTX 4080, 16 GB VRAM, 32 GB RAM"
+  # Newton-only headless training: any CUDA GPU, compute capability >= 7.5.
+  newton_minimum: "Turing or newer (CC 7.5+)"
   notes: "Cloud A10G / L4 / L40S have RT cores; check with NVIDIA's Compatibility Checker."

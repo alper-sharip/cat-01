@@ -1,16 +1,34 @@
-# Simulation settings. STATUS: DRAFT — first used in Milestone 3, values will be
-# tuned during Milestone 4 validation. Nothing here has been run yet.
+# Simulation settings. STATUS: DRAFT for Milestone 3 — written against the
+# Isaac Lab 3.0 source but NOT yet run on a GPU. Values get tuned in M4.
 physics:
-  backend: physx
-  dt: 0.005                # 200 Hz physics step (small robot -> keep dt small)
-  control_decimation: 4    # controller runs every 4 physics steps = 50 Hz
+  backend: isaacsim_physx  # brief requires PhysX; also try: newton_mjwarp (no Isaac Sim needed)
+  dt: 0.005                # 200 Hz physics step
+  control_decimation: 4    # controller targets updated every 4 steps = 50 Hz
   gravity: [0.0, 0.0, -9.81]
   solver_position_iterations: 8
   solver_velocity_iterations: 1
+  self_collisions: true    # front/rear segments must not pass through each other
 ground:
   static_friction: 0.8
   dynamic_friction: 0.6
   restitution: 0.0
+spawn:
+  drop_margin: 0.02        # spawn this far above the standing height, then settle
+actuators:
+  # Isaac Lab DCMotor (explicit PD + linear torque-speed curve). Stall torque,
+  # no-load speed come from robot.yaml. See src/cat01/control/actuator.py.
+  model: dc_motor
+  kp: 8.0                  # N·m/rad — ~1 deg sag at standing knee torque
+  kd: 0.2                  # N·m·s/rad
+  armature: 0.005          # kg·m^2 reflected rotor inertia. ESTIMATE: rotor ~1e-7
+                           # kg·m^2 x (~250:1)^2. Required for explicit-PD stability.
+  effort_clip: stall       # clip at stall torque (bursts allowed); continuous
+                           # rating is tracked as a thermal metric, not a hard clip
 scene:
-  num_envs: 1              # 1 for viewing/debugging; thousands for training
+  num_envs: 1
   env_spacing: 1.0
+acceptance:                # Milestone 3 "stands still" check in scripts/launch_sim.py
+  settle_time: 2.0         # s ignored at the start
+  hold_time: 8.0           # s measured after settling
+  max_height_error: 0.015  # m, root height vs expected standing height
+  max_tilt_deg: 5.0        # body roll/pitch

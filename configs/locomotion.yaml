@@ -10,6 +10,4 @@ walk:
   frequency_hz: 1.2
   step_height: 0.02
   duty_factor: 0.75
-pd_gains:                  # joint-space PD (to be tuned in Milestone 4)
-  kp: 8.0
-  kd: 0.2
+# Joint PD gains live in configs/simulation.yaml (actuators section).

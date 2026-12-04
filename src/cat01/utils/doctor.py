@@ -4,7 +4,9 @@ Run it on the Mac and on the GPU host. It never installs anything; it only
 reports. Two roles are recognised:
 
 * local-dev  — can run pure-Python code and unit tests (any OS).
-* gpu-host   — additionally has an NVIDIA GPU, CUDA PyTorch and Isaac Sim/Lab.
+* gpu-host   — additionally has an NVIDIA GPU, CUDA PyTorch and Isaac Lab.
+  Isaac Sim is optional in Isaac Lab 3.0 (Newton runs without it) but is
+  needed for our default PhysX backend and RTX rendering.
 
 Exit code is 0 when the local-dev requirements are met (so CI can use it),
 1 otherwise. Missing Isaac components are reported, not treated as failures.
@@ -104,14 +106,9 @@ def gather_checks() -> list[Check]:
         ("isaaclab", pins["primary"]["isaac_lab"]),
     ):
         found = _has_module(mod)
-        checks.append(
-            Check(
-                mod,
-                found,
-                f"found (target {want})" if found else f"not found (target {want}; GPU host only)",
-                required=False,
-            )
-        )
+        note = "GPU host only" if mod == "isaaclab" else "needed for PhysX backend + rendering"
+        detail = f"found (target {want})" if found else f"not found (target {want}; {note})"
+        checks.append(Check(mod, found, detail, required=False))
     return checks
 
 
@@ -119,8 +116,8 @@ def role(checks: list[Check]) -> str:
     by = {c.name: c for c in checks}
     if not all(c.ok for c in checks if c.required):
         return "incomplete"
-    if all(by[n].ok for n in ("nvidia_gpu", "torch_cuda", "isaacsim", "isaaclab")):
-        return "gpu-host"
+    if all(by[n].ok for n in ("nvidia_gpu", "torch_cuda", "isaaclab")):
+        return "gpu-host" if by["isaacsim"].ok else "gpu-host (Newton only)"
     return "local-dev"
 
 
@@ -137,6 +134,10 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "  Pure-Python work and unit tests run here. Simulation and training run on the\n"
             "  remote NVIDIA host — see docs/simulation_setup.md."
+        )
+    elif r == "gpu-host (Newton only)":
+        print(
+            "  Newton backend works. For PhysX (our default), install Isaac Lab's isaacsim extra."
         )
     elif r == "incomplete":
         print("  Fix the [!!] items above, then re-run.")

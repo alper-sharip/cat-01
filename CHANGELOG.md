@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0-dev — Milestone 3, code written, not yet run (2026-12-03)
+
+### Added
+- `cat01.description.joints`: joint names, default standing pose, actuator groups.
+- `cat01.control.actuator`: discrete-time stability check for explicit PD; armature.
+- `cat01.sim.robot_cfg`: Isaac Lab 3.0 `ArticulationCfg` (URDF spawn, DCMotor actuators,
+  PhysX + Newton settings). API-checked against the v3.0.0 source; **not run yet**.
+- `scripts/launch_sim.py`: stand-still simulation with `--check` acceptance test and manifest.
+- `isaac` tests for both backends; layering-rule test; `docs/gpu_host_setup.md`; ADR 0005.
+
+### Changed
+- Version pins corrected from Isaac Lab 3.0 GA: Newton is the default backend, Isaac Sim is
+  optional, PyTorch uses CUDA 13.0, driver ≥ 580.65.06.
+- `cat01-doctor` recognises a Newton-only GPU host.
+- PD gains moved from `locomotion.yaml` to `simulation.yaml` (actuators section).
+
 ## 0.2.0 — Milestone 2 (2026-12-03)
 
 ### Added
