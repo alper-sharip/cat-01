@@ -80,24 +80,40 @@ def nominal_stance(spec: RobotSpec) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def _box_corners(center_x: float, length: float, width: float, height: float) -> np.ndarray:
-    xs = (center_x - length / 2, center_x + length / 2)
-    ys = (-width / 2, width / 2)
-    zs = (-height / 2, height / 2)
-    return np.array(list(itertools.product(xs, ys, zs)))
+def _box_surface_points(center_x, length, width, height, per_edge: int = 45) -> np.ndarray:
+    """Corners plus points along all 12 edges of an axis-aligned box.
+
+    Corners alone are not enough: two boxes can interpenetrate edge-to-edge
+    with every corner outside the other box (Milestone 4 found exactly this).
+    If two convex boxes intersect, some *edge* of one is inside the other, so
+    dense edge samples catch it; resolution is (edge length / per_edge).
+    """
+    half = np.array([length, width, height]) / 2
+    centre = np.array([center_x, 0.0, 0.0])
+    corners = np.array(list(itertools.product((-1, 1), repeat=3)), dtype=float)
+    pts = [corners]
+    t = np.linspace(-1, 1, per_edge)
+    for axis in range(3):
+        others = [a for a in range(3) if a != axis]
+        for s1, s2 in itertools.product((-1, 1), repeat=2):
+            e = np.zeros((per_edge, 3))
+            e[:, axis] = t
+            e[:, others[0]] = s1
+            e[:, others[1]] = s2
+            pts.append(e)
+    return centre + np.vstack(pts) * half
 
 
 def segment_clearance(spec: RobotSpec, yaw: float, pitch: float) -> float:
-    """Signed gap (m) between the two body boxes; negative = they overlap.
+    """Approximate signed gap (m) between the two body boxes; negative = overlap.
 
-    Approximation: checks the front box's corners against the rear box and
-    vice versa (exact for these box-on-box cases near the joint, where a
-    corner is always the first thing to touch).
+    Checks corner + edge samples of each box against the other box. Verified
+    against MuJoCo's exact convex distance in tests/mujoco/.
     """
     g = spec.spine_gap / 2
     fs, rs = spec.front_segment, spec.rear_segment
-    front = _box_corners(g + fs.length / 2, fs.length, fs.width, fs.height)
-    rear = _box_corners(-(g + rs.length / 2), rs.length, rs.width, rs.height)
+    front = _box_surface_points(g + fs.length / 2, fs.length, fs.width, fs.height)
+    rear = _box_surface_points(-(g + rs.length / 2), rs.length, rs.width, rs.height)
     R = front_rotation(yaw, pitch)
 
     def depth_outside(points: np.ndarray, cx: float, box) -> float:
@@ -110,7 +126,7 @@ def segment_clearance(spec: RobotSpec, yaw: float, pitch: float) -> float:
         return float(np.min(outside + inside))
 
     a = depth_outside((R @ front.T).T, -(g + rs.length / 2), rs)
-    # rear corners expressed in the front segment's frame
+    # rear points expressed in the front segment's frame
     b = depth_outside((R.T @ rear.T).T, g + fs.length / 2, fs)
     return min(a, b)
 

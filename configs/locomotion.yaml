@@ -8,11 +8,12 @@ trot:
   duty_factor: 0.55
   step_height: 0.025
   max_stride: 0.06
-  raibert_gain: 0.0        # set by the M5 tuning below; 0 = open loop
+  raibert_gain: 0.15       # s. Tuned on seeds >= 1000 (scripts/tune_controllers.py):
+                           # 0.0 -> 35.4 %, 0.15 -> 40.3 % success on hard pushes
 walk:
   frequency_hz: 1.2
   duty_factor: 0.75
   step_height: 0.02
   max_stride: 0.06
-  raibert_gain: 0.0
+  raibert_gain: 0.0        # not tuned (walk is not used in the push experiments)
 # Joint PD gains live in configs/simulation.yaml (actuators section).

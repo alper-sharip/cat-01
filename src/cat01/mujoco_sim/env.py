@@ -134,6 +134,9 @@ class Cat01MujocoEnv:
             self._tau = tau
             self.data.ctrl[self._act[m]] = tau[m]
             mujoco.mj_step(self.model, self.data)
+        # mj_step leaves derived quantities (CoM, contacts) at the pre-step pose;
+        # recompute them so state(), com() and contacts describe the current pose.
+        mujoco.mj_forward(self.model, self.data)
         return self.state()
 
     def push(self, force_world: np.ndarray, body: str = "rear_segment") -> None:

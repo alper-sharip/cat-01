@@ -23,8 +23,8 @@ spine:
   # Two-axis actuated universal joint: yaw (about z) then pitch (about y).
   # No roll/twist axis, matching a "bend but don't twist" joint.
   joints:
-    - {name: spine_yaw,   axis: z, lower: -0.45, upper: 0.45, actuator: spine_servo}
-    - {name: spine_pitch, axis: y, lower: -0.61, upper: 0.61, actuator: spine_servo}
+    - {name: spine_yaw,   axis: z, lower: -0.35, upper: 0.35, actuator: spine_servo}   # ±20° (M4: was ±26°)
+    - {name: spine_pitch, axis: y, lower: -0.52, upper: 0.52, actuator: spine_servo}   # ±30° (M4: was ±35°)
 
 legs:
   names: [front_left, front_right, rear_left, rear_right]

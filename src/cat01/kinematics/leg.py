@@ -21,6 +21,8 @@ import numpy as np
 
 from cat01.config import RobotSpec
 
+MIN_KNEE_BEND = 0.3  # rad; matches the knee joint limit closest to straight
+
 
 class UnreachableError(ValueError):
     """Requested foot position is outside the leg's workspace."""
@@ -79,7 +81,7 @@ def knee_position(geo: LegGeometry, q: np.ndarray) -> np.ndarray:
     return _rot_x(q1) @ np.array([x, geo.side * geo.hip_offset, z])
 
 
-def inverse(geo: LegGeometry, foot: np.ndarray) -> np.ndarray:
+def inverse(geo: LegGeometry, foot: np.ndarray, clamp: bool = False) -> np.ndarray:
     """Joint angles reaching ``foot`` (hip frame), on this leg's knee branch.
 
     Three steps, each a small geometry problem:
@@ -92,6 +94,10 @@ def inverse(geo: LegGeometry, foot: np.ndarray) -> np.ndarray:
        The sign picks the backward or forward knee solution.
     3. **hip-flex** — direction to the foot, corrected by the angle the
        shank adds.
+
+    ``clamp=True`` (used by controllers) never raises for a too-far target:
+    the knee is limited to at least ``MIN_KNEE_BEND`` and the foot lands on the
+    edge of the workspace in the requested direction.
 
     Limitation: step 1 assumes the foot is *below* the hip in the leg plane
     (``z_leg < 0``), which is always true when walking. A foot folded above
@@ -109,6 +115,8 @@ def inverse(geo: LegGeometry, foot: np.ndarray) -> np.ndarray:
 
     l1, l2 = geo.thigh, geo.shank
     cos_q3 = (x * x + z_leg * z_leg - l1 * l1 - l2 * l2) / (2 * l1 * l2)
+    if clamp:
+        cos_q3 = min(cos_q3, np.cos(MIN_KNEE_BEND))
     if not -1.0 - 1e-12 <= cos_q3 <= 1.0 + 1e-12:
         raise UnreachableError(f"foot {foot} is out of reach")
     q3 = geo.knee_sign * np.arccos(np.clip(cos_q3, -1.0, 1.0))

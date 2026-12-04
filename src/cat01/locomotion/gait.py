@@ -155,7 +155,9 @@ class GaitGenerator:
     ) -> np.ndarray:
         """(12,) leg joint targets, legs in spec order, joints (abad, flex, knee)."""
         feet = self.foot_targets(cmd, dt, v_measured)
-        return np.concatenate([legk.inverse(g, f) for g, f in zip(self.geoms, feet, strict=True)])
+        return np.concatenate(
+            [legk.inverse(g, f, clamp=True) for g, f in zip(self.geoms, feet, strict=True)]
+        )
 
     def in_stance(self, cmd: Command) -> np.ndarray:
         """(4,) bool: which feet the generator currently expects on the ground."""

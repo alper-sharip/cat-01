@@ -39,13 +39,21 @@ class ActiveSpineGains:
     k_pitch_rate: float = 0.0  # rad per (rad/s) of base pitch rate
     tau_filter: float = 0.05  # s, low-pass time constant
 
+    @classmethod
+    def from_config(cls) -> ActiveSpineGains:
+        """The tuned gains recorded in configs/spine_conditions.yaml."""
+        from cat01.config import REPO_ROOT, load_yaml
+
+        cfg = load_yaml(REPO_ROOT / "configs" / "spine_conditions.yaml")
+        return cls(**cfg["conditions"]["active"]["scripted_gains"])
+
 
 class SpineController:
     """Returns (yaw, pitch) spine targets for a given condition."""
 
     def __init__(self, spec: RobotSpec, condition: str, gains: ActiveSpineGains | None = None):
         self.condition = condition
-        self.gains = gains or ActiveSpineGains()
+        self.gains = gains or ActiveSpineGains.from_config()
         yaw_j, pitch_j = spec.spine_joints
         self.lo = np.array([yaw_j.lower, pitch_j.lower]) * 0.9
         self.hi = np.array([yaw_j.upper, pitch_j.upper]) * 0.9

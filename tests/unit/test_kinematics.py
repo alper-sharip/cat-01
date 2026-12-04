@@ -99,16 +99,35 @@ def test_spine_pitch_flexion_brings_front_feet_back_and_down():
 def test_segments_never_collide_within_spine_limits():
     clearance, yaw, pitch = body.min_segment_clearance(SPEC, steps=25)
     assert clearance > 0.0015, f"segments within 1.5 mm at yaw={yaw:.2f}, pitch={pitch:.2f}"
+    # the grid includes the corners of the limit box, where clearance is smallest
+    assert (
+        body.segment_clearance(SPEC, SPEC.spine_joints[0].upper, SPEC.spine_joints[1].upper)
+        > 0.0015
+    )
 
 
-def test_previous_design_would_have_collided():
-    """Regression record of the M2 finding: 2 cm gap + 30 deg yaw overlapped."""
+def test_previous_designs_would_have_collided():
+    """Regression records: M2 (2 cm gap, ±30° yaw) and M4 (3 cm, ±26° yaw + ±35° pitch:
+    an edge-edge overlap the original corner-only check missed)."""
     import dataclasses
 
-    old = dataclasses.replace(SPEC, spine_gap=0.02)
-    assert body.segment_clearance(old, -0.52, -0.61) < 0
+    assert body.segment_clearance(dataclasses.replace(SPEC, spine_gap=0.02), -0.52, -0.61) < 0
+    assert body.segment_clearance(SPEC, 0.45, 0.61) < 0
 
 
 def test_knees_keep_clearance_at_full_spine_flexion():
     pitch_max = SPEC.spine_joints[1].upper
     assert body.knee_gap(SPEC, np.array([0.0, pitch_max])) > 0.04
+
+
+def test_clamped_ik_projects_far_targets_onto_workspace_edge(geo):
+    far = np.array([0.08, geo.side * geo.hip_offset, -0.12])  # beyond reach
+    with pytest.raises(legk.UnreachableError):
+        legk.inverse(geo, far)
+    q = legk.inverse(geo, far, clamp=True)
+    assert abs(q[2]) == pytest.approx(legk.MIN_KNEE_BEND)
+    reached = legk.forward(geo, q)
+    # same direction from the hip as requested
+    assert np.arctan2(reached[0], -reached[2]) == pytest.approx(
+        np.arctan2(far[0], -far[2]), abs=1e-6
+    )

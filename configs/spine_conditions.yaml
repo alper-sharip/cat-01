@@ -17,6 +17,11 @@ conditions:
     label: "C. Active spine"
     spine_joint: revolute
     controller: active           # scripted or learned controller under test
+    scripted_gains:              # cat01.spine.controllers.ActiveSpineGains
+      k_turn: 0.3                # fixed by design (not tuned)
+      k_lat: -0.3                # tuned on seeds >= 1000 (42.4 % vs 41.7 % for +0.3: within noise)
+      k_pitch_rate: 0.0          # tuned; all values within noise of each other
+      tau_filter: 0.05
 invariants:                      # must be identical across conditions
   - total mass and inertia
   - leg controller and gains
