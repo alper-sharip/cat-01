@@ -47,6 +47,7 @@ def mass_report(spec: RobotSpec) -> MassReport:
     m_front = spec.link_mass("front_segment")
     m_rear = spec.link_mass("rear_segment")
     m_head = spec.link_mass("head")
+    m_cross = spec.link_mass("spine_cross")  # sits at the joint (x = 0), moves with front
     m_leg = spec.leg_mass
 
     total = spec.total_mass
@@ -64,7 +65,7 @@ def mass_report(spec: RobotSpec) -> MassReport:
     ) * sum(spec.actuators[j.actuator].mass for j in spec.legs.joints)
     return MassReport(
         total=total,
-        front_half=m_front + m_head + 2 * m_leg,
+        front_half=m_front + m_head + m_cross + 2 * m_leg,
         rear_half=m_rear + 2 * m_leg,
         com_x=moment / total,
         actuator_fraction=act_mass / total,

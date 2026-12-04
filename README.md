@@ -9,10 +9,10 @@ stability, disturbance recovery and dynamic locomotion of a compact quadruped?
 CAT-01 answers it with a controlled ablation — **rigid vs locked vs active
 spine** on the same 12-DOF-leg robot.
 
-> **Project status: Milestone 1 of 11 complete.** The repository, design
-> documents, validated robot specification and engineering budget exist.
-> There is **no simulation model, controller or trained policy yet**, and no
-> experimental results. See [docs/milestones.md](docs/milestones.md).
+> **Project status: Milestones 1–2 of 11 complete.** Design documents, a
+> validated robot spec, leg/spine kinematics and a generated, tested URDF
+> exist. The robot has **not been loaded into a physics simulator yet**, and
+> there are no controllers, trained policies or experimental results. See [docs/milestones.md](docs/milestones.md).
 
 ## What works today
 
@@ -22,6 +22,7 @@ make setup          # python3 -m venv .venv && pip install -e ".[dev]"
 make test           # unit tests (Isaac tests auto-skip without a GPU)
 make doctor         # what can this machine run? (local-dev / gpu-host)
 make budget         # first-order mass / torque / fall-time budget
+make urdf           # regenerate assets/robot/cat01.urdf from configs/robot.yaml
 ```
 
 `make budget` prints, from `configs/robot.yaml`:
@@ -39,7 +40,7 @@ These are hand-calculation estimates, **not simulation results**.
 
 | | |
 |---|---|
-| Body | two 110 × 90 × 50 mm segments + head, joined by a yaw→pitch universal joint |
+| Body | two 110 × 90 × 50 mm segments + head (≈30 cm long), joined by a yaw (±26°) → pitch (±35°) universal joint |
 | Legs | 4 × (hip ab/ad, hip flex, knee); 70 mm thigh, 70 mm shank |
 | DOF | 14 actuated (12 leg + 2 spine); tail is an optional later extension |
 | Sim stack | Isaac Sim 6.2 · Isaac Lab 3.0 · PhysX · Python 3.12 · PyTorch (PPO) |
@@ -49,6 +50,7 @@ These are hand-calculation estimates, **not simulation results**.
 
 - [Feasibility & prior work (incl. MIT CSAIL Felis)](docs/feasibility.md)
 - [Mechanical architecture & 14-DOF trade study](docs/mechanical_design.md)
+- [Kinematics & robot description (URDF)](docs/kinematics.md)
 - [Simulation setup & version compatibility](docs/simulation_setup.md)
 - [Repository architecture](docs/architecture.md)
 - [Research questions](docs/research_questions.md) · [Experimental protocol](docs/experiments.md)

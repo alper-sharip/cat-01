@@ -90,7 +90,7 @@ From `cat01-budget` with the draft `configs/robot.yaml`:
 | DOF | 14 (12 leg + 2 spine) | |
 | Total mass | 1.38 kg | actuators ≈ 58 % — typical of small servo robots, and why every gram matters |
 | Front / rear half | 0.69 / 0.69 kg | near-equal halves — good for falling-cat reorientation, which works best with similar inertias |
-| CoM from spine joint | +3 mm | battery in the rear balances head + compute in the front |
+| CoM from spine joint | +3 mm (+2.6 mm after M2 changes) | battery in the rear balances head + compute in the front |
 | Knee torque, trot (static) | 0.29 N·m | 0.59 × continuous rating |
 | Knee torque, trot (2 g) | 0.59 N·m | 1.17 × continuous — OK in bursts |
 | Knee torque, front-pair landing (3 g) | 0.88 N·m | 1.76 × continuous, 0.59 × stall |
@@ -99,7 +99,7 @@ From `cat01-budget` with the draft `configs/robot.yaml`:
 **Falling-time reality check.** Free fall from 0.75 m (table) lasts 0.39 s; from
 1.0 m, 0.45 s. Felis's reported simulated righting time of ~0.66 s corresponds
 to a ~2.1 m free fall. The spine's *joint* speed is not the limit (full-range
-sweeps take ~0.17–0.20 s at no-load speed); the limits are the achievable
+sweeps take ~0.15–0.20 s at no-load speed); the limits are the achievable
 rotation per sweep (inertia ratio, joint range) and the time left to extend
 legs for landing. Hence the reframing in contribution 3.
 

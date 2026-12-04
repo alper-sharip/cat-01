@@ -1,1 +1,1 @@
-"""Forward/inverse leg kinematics and spine geometry. PLANNED: Milestone 2 (pure Python, NumPy)."""
+"""Leg FK/IK/Jacobian (``leg``) and whole-body/spine geometry (``body``). Pure NumPy."""

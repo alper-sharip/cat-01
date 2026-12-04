@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 — Milestone 2 (2026-12-03)
+
+### Added
+- Leg kinematics: FK, analytic IK, Jacobian, static torques (`cat01.kinematics.leg`).
+- Whole-body kinematics: spine transform, foot/knee positions, nominal stance,
+  segment and knee clearance checks (`cat01.kinematics.body`).
+- `cat01-urdf`: URDF generated from `robot.yaml`; committed `assets/robot/cat01.urdf`
+  with staleness check in tests and CI; independent FK cross-check via `yourdfpy`.
+- `docs/kinematics.md`, ADR 0004.
+
+### Changed
+- Spine gap 2 → 3 cm and spine yaw limit ±30° → ±26°: the M1 draft let the body
+  segments overlap by ~1 mm at combined yaw/pitch extremes.
+- Added `hip_offset_y` (2.5 cm), `knee_direction` (inward, cat-like) and a
+  `spine_cross` link to the spec.
+
 ## 0.1.0 — Milestone 1 (2026-12-03)
 
 ### Added

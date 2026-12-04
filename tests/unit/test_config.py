@@ -29,7 +29,9 @@ def test_link_masses_are_derived_from_budget():
     assert spec.link_mass("thigh") == pytest.approx(0.077)
     per_leg = sum(spec.link_mass(link) for link in ("hip", "thigh", "shank"))
     assert spec.leg_mass == pytest.approx(per_leg)
-    body = sum(spec.link_mass(link) for link in ("front_segment", "rear_segment", "head"))
+    body = sum(
+        spec.link_mass(link) for link in ("front_segment", "rear_segment", "head", "spine_cross")
+    )
     assert spec.total_mass == pytest.approx(body + 4 * per_leg)
 
 
@@ -40,7 +42,7 @@ def test_dimensions_within_project_targets():
         spec.front_segment.length + spec.spine_gap + spec.rear_segment.length + spec.head.length
     )
     assert 0.25 <= length <= 0.30
-    width = spec.legs.hip_spacing_y + 2 * 0.025  # approx. leg/motor width outboard of hips
+    width = spec.legs.hip_spacing_y + 2 * spec.legs.hip_offset_y
     assert 0.12 <= width <= 0.16
 
 

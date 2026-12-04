@@ -14,8 +14,8 @@ CAT-01/
 │   └── spine_conditions.yaml# rigid / locked / active definitions
 ├── src/cat01/               # the installable Python package
 │   ├── config.py            # load + validate robot.yaml -> RobotSpec
-│   ├── description/         # derived quantities, mass/torque budget   [M1]
-│   ├── kinematics/          # FK/IK, spine geometry                     [M2]
+│   ├── description/         # mass/torque budget [M1], URDF generator  [M2]
+│   ├── kinematics/          # leg FK/IK/Jacobian, spine, clearances    [M2]
 │   ├── control/             # PD, actuator models                       [M4-5]
 │   ├── sensors/             # IMU/contact processing, orientation       [M4-5]
 │   ├── locomotion/          # scripted gaits                            [M5]

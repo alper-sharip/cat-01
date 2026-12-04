@@ -20,13 +20,14 @@ Body frame: x forward, y left, z up; origin at the spine joint centre.
 
 ## Body and spine
 
-- **Two segments**, each 110 × 90 × 50 mm, 20 mm gap. Overall length with head
-  ≈ 290 mm (target 250–300 mm).
+- **Two segments**, each 110 × 90 × 50 mm, 30 mm gap (widened from 20 mm in
+  M2 after a collision check — see `kinematics.md`). Overall length with head
+  ≈ 300 mm (target 250–300 mm).
 - **Universal joint, yaw axis then pitch axis**, no roll. This is the
   "bend without twist" topology of the Kane–Scher falling-cat model and of
-  Felis. Initial limits: yaw ±30°, pitch ±35°. Rationale: at 30° yaw the front
-  half's CoM (~8 cm ahead of the joint) swings ~4 cm sideways relative to the
-  rear — a meaningful lever for balance — while the joint stays compact and the
+  Felis. Limits: yaw ±26° (reduced from ±30° in M2 so the segments can't collide),
+  pitch ±35°. Rationale: at 26° yaw the front half's CoM (~8 cm ahead of the
+  joint) swings ~3.5 cm sideways relative to the rear — a meaningful lever for balance — while the joint stays compact and the
   segments don't collide. To be checked in M2/M4, not assumed.
 - **Why yaw-then-pitch?** Yaw first keeps the pitch axis horizontal relative to
   the rear segment, so the rear legs' "sagittal plane" stays well defined for
@@ -40,14 +41,14 @@ Body frame: x forward, y left, z up; origin at the spine joint centre.
 
 - Joint order from body outward: **hip ab/adduction (x)** → **hip
   flexion/extension (y)** → **knee (y)**.
-- Thigh 70 mm, shank 70 mm, nominal stance height 110 mm (79 % of full reach;
+- Hip offset 25 mm (ab/ad axis to leg plane). Thigh 70 mm, shank 70 mm, nominal stance height 110 mm (79 % of full reach;
   a straight leg is a singularity, so we never stand fully extended).
 - **Motor placement:** ab/ad motor in the body; hip-flex motor on the hip
   bracket; knee motor high on the thigh driving the knee through a linkage.
   Keeping mass near the hip lowers leg inertia, which makes swing faster and
   impacts gentler.
-- Knee direction (cat-like front "elbows" vs dog-like) is deferred to M2, where
-  we can test both in kinematics before committing the USD.
+- Knee direction (decided in M2): **inward, cat-like** — front knees point
+  backward, rear knees forward. Configurable; see `kinematics.md`.
 
 ## Actuators
 
@@ -83,8 +84,8 @@ evidence (e.g. if ab/ad barely matters, build B). See
 
 ## Mechanical requirements checklist (for M2–M4)
 
-- [ ] Inertia tensors from geometry (boxes/cylinders) in the USD, not defaults
-- [ ] Joint limits and effort/velocity limits from `robot.yaml`
-- [ ] Simple collision shapes (boxes, capsules, sphere feet) separate from visuals
+- [x] Inertia tensors from geometry (boxes/cylinders), not defaults (M2, URDF)
+- [x] Joint limits and effort/velocity limits from `robot.yaml` (M2, URDF)
+- [x] Simple collision shapes (boxes, cylinders, sphere feet) separate from visuals (M2)
 - [ ] Self-collision between segments enabled for spine limits
 - [ ] USD split into modules: body segments, spine, leg (instanced ×4), head

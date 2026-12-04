@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cat01"
-version = "0.1.0"
+version = "0.2.0"
 description = "CAT-01: a compact cat-inspired quadruped with an actively controlled articulated spine"
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "yourdfpy>=0.0.56"]  # yourdfpy: independent URDF check
 # Plots and tables for results. Kept optional so the core stays lightweight.
 analysis = ["matplotlib>=3.8", "pandas>=2.1"]
 # NOTE: torch, isaacsim and isaaclab are deliberately NOT listed here.
@@ -27,6 +27,7 @@ analysis = ["matplotlib>=3.8", "pandas>=2.1"]
 [project.scripts]
 cat01-doctor = "cat01.utils.doctor:main"
 cat01-budget = "cat01.description.budget:main"
+cat01-urdf = "cat01.description.urdf:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

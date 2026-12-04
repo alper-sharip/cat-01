@@ -22,7 +22,8 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROBOT_CONFIG = REPO_ROOT / "configs" / "robot.yaml"
 
-BODY_LINKS = ("front_segment", "rear_segment", "head")
+BODY_LINKS = ("front_segment", "rear_segment", "head", "spine_cross")
+KNEE_DIRECTIONS = ("forward", "backward")
 LEG_LINKS = ("hip", "thigh", "shank")
 VALID_AXES = ("x", "y", "z")
 
@@ -83,6 +84,8 @@ class Legs:
     names: tuple[str, ...]
     hip_spacing_x: float
     hip_spacing_y: float
+    hip_offset_y: float
+    knee_direction: dict[str, str]  # {"front": ..., "rear": ...}
     thigh_length: float
     shank_length: float
     foot_radius: float
@@ -204,6 +207,8 @@ def parse_robot_spec(data: dict) -> RobotSpec:
             names=tuple(raw_legs["names"]),
             hip_spacing_x=float(raw_legs["hip_spacing_x"]),
             hip_spacing_y=float(raw_legs["hip_spacing_y"]),
+            hip_offset_y=float(raw_legs["hip_offset_y"]),
+            knee_direction=dict(raw_legs["knee_direction"]),
             thigh_length=float(raw_legs["thigh_length"]),
             shank_length=float(raw_legs["shank_length"]),
             foot_radius=float(raw_legs["foot_radius"]),
@@ -213,6 +218,9 @@ def parse_robot_spec(data: dict) -> RobotSpec:
     except (KeyError, TypeError, ValueError) as exc:
         raise ConfigError(problems + [f"legs: missing/invalid field ({exc})"]) from exc
 
+    for end in ("front", "rear"):
+        if legs.knee_direction.get(end) not in KNEE_DIRECTIONS:
+            problems.append(f"legs.knee_direction.{end} must be one of {KNEE_DIRECTIONS}")
     if len(legs.names) != 4:
         problems.append(f"legs.names: expected 4 legs, got {len(legs.names)}")
     reach = legs.thigh_length + legs.shank_length

@@ -1,4 +1,4 @@
-.PHONY: setup test lint format doctor budget
+.PHONY: setup test lint format doctor budget urdf
 
 setup:            ## create .venv and install the package with dev tools
 	python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
@@ -17,3 +17,6 @@ doctor:
 
 budget:
 	.venv/bin/cat01-budget
+
+urdf:
+	.venv/bin/cat01-urdf
