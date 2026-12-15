@@ -44,3 +44,9 @@ runs/
 
 # Isaac Lab symlink if installed next to the repo
 _isaac_sim
+
+# Browser simulator vendor files (fetched by web/fetch_vendor.sh)
+web/mujoco.js
+web/mujoco.wasm
+web/three.min.js
+web/OrbitControls.js

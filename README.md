@@ -76,6 +76,7 @@ These are hand-calculation estimates, **not simulation results**.
 - [Mechanical architecture & 14-DOF trade study](docs/mechanical_design.md)
 - [Kinematics & robot description (URDF)](docs/kinematics.md)
 - [Locomotion & spine control](docs/locomotion.md)
+- [Interactive browser simulator](web/README.md): real MuJoCo physics with sliders and push buttons
 - [Simulation setup & version compatibility](docs/simulation_setup.md) · [GPU host setup](docs/gpu_host_setup.md)
 - [Repository architecture](docs/architecture.md)
 - [Research questions](docs/research_questions.md) · [Experimental protocol](docs/experiments.md)

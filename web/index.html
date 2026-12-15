@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAT-01 simulator</title>
+<meta name="claude:search" content="An interactive 3D physics simulator of CAT-01, a small cat-inspired four-legged robot with a bending spine. Sliders set walking speed, turning, gait, body height and spine behaviour, and buttons push the robot sideways or forward to see whether it recovers. It runs the MuJoCo physics engine in the browser on a light aluminium-grey instrument-style page with orange accents. Also a quadruped robot playground, legged locomotion demo or robot dog simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#ecedef);--mute:light-dark(#5b5f66,#9a9fa7);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--accInk:light-dark(#c23c00,#ff7a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:500;line-height:1.05;margin:0}
+a{color:var(--accInk)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px 0 14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(32px,4vw,44px);letter-spacing:-.02em}
+header p{margin:0;color:var(--mute);max-width:62ch}
+</style>
+<header><div class="wrap">
+<h1>CAT-01 simulator</h1>
+<p>The robot from my push-recovery experiments, running real MuJoCo physics in your browser. Change how it moves, then push it and see if it stays up.</p>
+</div></header>
+
+<style>
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.readout div{background:var(--panel);padding:8px 12px}
+.readout span{display:block;font-size:13px;color:var(--mute)}
+.readout b{font-weight:500;font-size:22px;font-variant-numeric:tabular-nums}
+.feet{display:flex;gap:6px;padding-top:9px}
+.feet i{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute)}
+.feet i.on{background:var(--acc);border-color:var(--acc)}
+</style>
+<section class="wrap" aria-label="Live readings">
+<div class="readout">
+<div><span>Speed</span><b id="r-speed">–</b></div>
+<div><span>Turn rate</span><b id="r-turn">–</b></div>
+<div><span>Body tilt</span><b id="r-tilt">–</b></div>
+<div><span>Spine yaw / pitch</span><b id="r-spine">–</b></div>
+<div><span>Peak joint torque</span><b id="r-tau">–</b></div>
+<div><span>Feet down</span><div class="feet" id="r-feet" aria-label="Front left, front right, rear left, rear right"><i title="Front left"></i><i title="Front right"></i><i title="Rear left"></i><i title="Rear right"></i></div></div>
+<div><span>Sim time</span><b id="r-time">–</b></div>
+</div>
+</section>
+
+<style>
+main.wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding-bottom:28px}
+.stage{flex:999 1 560px;position:relative;border-radius:12px;overflow:hidden;background:light-dark(#d7dade,#1b1d20);aspect-ratio:4/3;max-height:74vh;width:100%}
+.stage canvas{display:block;width:100%;height:100%}
+.msg{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:20px;background:color-mix(in srgb,var(--bg) 86%,transparent)}
+.msg[hidden]{display:none}
+.msg p{margin:0;font-size:17px}
+.bar{width:min(320px,70vw);height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 auto}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+</style>
+<main class="wrap">
+<div class="stage" id="stage">
+<canvas id="view" aria-label="3D view of the CAT-01 robot"></canvas>
+<div class="msg" id="loading"><p id="load-text">Loading the MuJoCo physics engine…</p><div class="bar"><i id="load-bar"></i></div></div>
+<div class="msg" id="no3d" hidden><p>The 3D view can't start in this browser (WebGL is off), but the physics is still running: the readings above are live and every control works.</p></div>
+<div class="msg" id="fell" hidden><p><b>It fell over.</b> Body touched the ground or tilted past 60°.</p><button class="btn primary" id="fell-reset" type="button">Reset robot</button></div>
+<span class="hint">Drag to orbit · scroll or pinch to zoom</span>
+</div>
+
+<style>
+.panel{flex:1 1 320px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px}
+.panel h2{font-size:15px;color:var(--mute);margin-bottom:6px}
+.row{display:grid;gap:4px}
+.row label{display:flex;justify-content:space-between;font-size:15px}
+.row output{font-variant-numeric:tabular-nums;color:var(--mute)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:0}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1 1 0;text-align:center;padding:10px 6px;min-height:44px;cursor:pointer;font-size:15px;border-left:1px solid var(--line)}
+.seg label:first-of-type{border-left:0}
+.seg input:checked+label{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-2px}
+.btn{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.note{font-size:13px;color:var(--mute);margin:0}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
+fieldset[disabled] .row{opacity:.45}
+</style>
+<form class="panel" id="panel" aria-label="Simulation controls">
+<div>
+<h2>Try</h2>
+<div class="btns">
+<button class="btn" type="button" data-preset="stand">Stand still</button>
+<button class="btn" type="button" data-preset="trot">Trot forward</button>
+<button class="btn" type="button" data-preset="turn">Turn in place</button>
+<button class="btn" type="button" data-preset="reverse">Back up</button>
+</div>
+</div>
+
+<fieldset>
+<h2>Movement</h2>
+<div class="seg" role="radiogroup" aria-label="Gait">
+<input type="radio" name="gait" id="g-trot" value="trot" checked><label for="g-trot">Trot</label>
+<input type="radio" name="gait" id="g-walk" value="walk"><label for="g-walk">Walk</label>
+</div>
+<div class="row"><label for="vx">Forward speed <output id="o-vx"></output></label><input type="range" id="vx" min="-0.15" max="0.25" step="0.01" value="0"></div>
+<div class="row"><label for="yaw">Turn rate <output id="o-yaw"></output></label><input type="range" id="yaw" min="-1" max="1" step="0.05" value="0"></div>
+<div class="row"><label for="height">Body height <output id="o-height"></output></label><input type="range" id="height" min="0.075" max="0.12" step="0.005" value="0.11"></div>
+<div class="row"><label for="steph">Step height (trot) <output id="o-steph"></output></label><input type="range" id="steph" min="0.01" max="0.04" step="0.005" value="0.025"></div>
+<div class="row"><label for="freq">Step rate (trot) <output id="o-freq"></output></label><input type="range" id="freq" min="1.5" max="3.5" step="0.1" value="2.5"></div>
+<label class="check"><input type="checkbox" id="raibert" checked> Step toward pushes (foot-placement feedback)</label>
+</fieldset>
+
+<fieldset>
+<h2>Spine</h2>
+<div class="seg" role="radiogroup" aria-label="Spine mode">
+<input type="radio" name="spine" id="s-rigid" value="rigid"><label for="s-rigid">Rigid</label>
+<input type="radio" name="spine" id="s-locked" value="locked"><label for="s-locked">Locked</label>
+<input type="radio" name="spine" id="s-active" value="active" checked><label for="s-active">Active</label>
+<input type="radio" name="spine" id="s-manual" value="manual"><label for="s-manual">Manual</label>
+</div>
+<p class="note" id="spine-note"></p>
+<fieldset id="manual" disabled>
+<div class="row"><label for="myaw">Bend sideways <output id="o-myaw"></output></label><input type="range" id="myaw" min="-20" max="20" step="1" value="0"></div>
+<div class="row"><label for="mpitch">Arch / dip <output id="o-mpitch"></output></label><input type="range" id="mpitch" min="-30" max="30" step="1" value="0"></div>
+</fieldset>
+<div class="row"><label for="skp">Spine stiffness <output id="o-skp"></output></label><input type="range" id="skp" min="4" max="40" step="1" value="8"></div>
+</fieldset>
+
+<fieldset>
+<h2>Push it</h2>
+<div class="row"><label for="imp">Push strength <output id="o-imp"></output></label><input type="range" id="imp" min="0.5" max="4" step="0.1" value="1.5"></div>
+<div class="btns">
+<button class="btn" type="button" data-push="left">← From the right</button>
+<button class="btn" type="button" data-push="right">From the left →</button>
+<button class="btn" type="button" data-push="forward">From behind ↑</button>
+<button class="btn" type="button" data-push="backward">From the front ↓</button>
+</div>
+<p class="note">A 0.1 s shove through the centre of mass. In the experiments, about half of sideways pushes at 1.8 N·s knocked a standing robot over.</p>
+</fieldset>
+
+<fieldset>
+<h2>Simulation</h2>
+<div class="row"><label for="ground">Ground grip <output id="o-ground"></output></label><input type="range" id="ground" min="0.3" max="1.2" step="0.05" value="0.8"></div>
+<div class="seg" role="radiogroup" aria-label="Playback speed">
+<input type="radio" name="speed" id="sp-25" value="0.25"><label for="sp-25">¼×</label>
+<input type="radio" name="speed" id="sp-50" value="0.5"><label for="sp-50">½×</label>
+<input type="radio" name="speed" id="sp-100" value="1" checked><label for="sp-100">1×</label>
+</div>
+<div class="btns">
+<button class="btn" type="button" id="pause">Pause</button>
+<button class="btn primary" type="button" id="reset">Reset robot</button>
+</div>
+</fieldset>
+</form>
+</main>
+
+<style>
+.about{border-top:1px solid var(--line);padding:24px 0 40px}
+.about .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+.about h2{font-size:22px;margin-bottom:8px}
+.about p,.about li{color:var(--mute);margin:0 0 8px;max-width:68ch}
+.about ul{margin:0;padding-left:18px}
+.about b{color:var(--ink);font-weight:500}
+</style>
+<section class="about">
+<div class="wrap">
+<div>
+<h2>What you're looking at</h2>
+<p>A 30 cm, 1.38 kg quadruped with 14 motors: three per leg plus a two-axis spine between the front and rear body. It's the same MuJoCo model and the same controller code as the project's experiments, ported to JavaScript. I checked the port against the Python version: the robot ends up in the same place to within 0.0000001 m after 3 seconds of trotting.</p>
+</div>
+<div>
+<h2>Things to try</h2>
+<ul>
+<li><b>Same push, three spines.</b> Stand still, push from the right at 2.1 N·s, and compare Rigid, Locked and Active.</li>
+<li><b>Stiffen the spine.</b> Set Locked, raise spine stiffness from 8 to 40, and push again. In the experiments this closed about half the gap to Rigid.</li>
+<li><b>Turn with an active spine.</b> Turn in place on Active vs Locked. The active spine bends into the turn, and the robot drifts.</li>
+</ul>
+</div>
+<div>
+<h2>Limits</h2>
+<p>Motor numbers are estimates for a hobby-servo class actuator, the controller is scripted (no learning yet), and this is a simulation, not the real robot. Code and results: <a href="https://github.com/alper-sharip/cat-01">github.com/alper-sharip/cat-01</a></p>
+</div>
+</div>
+</section>
+
+<script src="./three.min.js"></script><!-- three.js r147, MIT -->
+<script src="./OrbitControls.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

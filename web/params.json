@@ -1,0 +1,282 @@
+{
+ "joint_names": [
+  "spine_yaw",
+  "spine_pitch",
+  "front_left_hip_abad",
+  "front_left_hip_flex",
+  "front_left_knee",
+  "front_right_hip_abad",
+  "front_right_hip_flex",
+  "front_right_knee",
+  "rear_left_hip_abad",
+  "rear_left_hip_flex",
+  "rear_left_knee",
+  "rear_right_hip_abad",
+  "rear_right_hip_flex",
+  "rear_right_knee"
+ ],
+ "default_pose": [
+  0.0,
+  0.0,
+  0.0,
+  0.6669463445036643,
+  -1.3338926890073286,
+  0.0,
+  0.6669463445036643,
+  -1.3338926890073286,
+  0.0,
+  -0.6669463445036643,
+  1.3338926890073286,
+  0.0,
+  -0.6669463445036643,
+  1.3338926890073286
+ ],
+ "standing_height": 0.118,
+ "drop_margin": 0.02,
+ "timestep": 0.002,
+ "control_hz": 50,
+ "fall_tilt_deg": 60.0,
+ "kp": 8.0,
+ "kd": 0.2,
+ "stall": [
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5,
+  1.5
+ ],
+ "vmax": [
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0,
+  6.0
+ ],
+ "legs": {
+  "names": [
+   "front_left",
+   "front_right",
+   "rear_left",
+   "rear_right"
+  ],
+  "thigh": 0.07,
+  "shank": 0.07,
+  "hip_offset": 0.025,
+  "nominal_height": 0.11,
+  "knee_dir": {
+   "front": "backward",
+   "rear": "forward"
+  },
+  "hips": [
+   [
+    0.1,
+    0.05,
+    0.0
+   ],
+   [
+    0.1,
+    -0.05,
+    0.0
+   ],
+   [
+    -0.1,
+    0.05,
+    0.0
+   ],
+   [
+    -0.1,
+    -0.05,
+    0.0
+   ]
+  ]
+ },
+ "spine_limits": [
+  [
+   -0.35,
+   0.35
+  ],
+  [
+   -0.52,
+   0.52
+  ]
+ ],
+ "gait": {
+  "trot": {
+   "frequency_hz": 2.5,
+   "duty_factor": 0.55,
+   "step_height": 0.025,
+   "max_stride": 0.06,
+   "raibert_gain": 0.15
+  },
+  "walk": {
+   "frequency_hz": 1.2,
+   "duty_factor": 0.75,
+   "step_height": 0.02,
+   "max_stride": 0.06,
+   "raibert_gain": 0.0
+  }
+ },
+ "active_gains": {
+  "k_turn": 0.3,
+  "k_lat": -0.3,
+  "k_pitch_rate": 0.0,
+  "tau_filter": 0.05
+ },
+ "models": {
+  "active": {
+   "qadr": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "dadr": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "act": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "feet": [
+    6,
+    9,
+    12,
+    15
+   ],
+   "boxes": [
+    1,
+    2,
+    3
+   ],
+   "floor": 0,
+   "front": 3,
+   "root": 1,
+   "nq": 21,
+   "nv": 20,
+   "ngeom": 16,
+   "xml_bytes": 7871
+  },
+  "rigid": {
+   "qadr": [
+    -1,
+    -1,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "dadr": [
+    -1,
+    -1,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "act": [
+    -1,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "feet": [
+    6,
+    9,
+    12,
+    15
+   ],
+   "boxes": [
+    1,
+    2,
+    3
+   ],
+   "floor": 0,
+   "front": -1,
+   "root": 1,
+   "nq": 19,
+   "nv": 18,
+   "ngeom": 16,
+   "xml_bytes": 7022
+  }
+ },
+ "mass": 1.383
+}
