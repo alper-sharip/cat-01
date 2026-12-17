@@ -80,7 +80,7 @@ def _variants() -> dict:
     global _VARIANTS
     if _VARIANTS is None:
         cfg = load_yaml(REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml")
-        _VARIANTS = cfg["variants"]
+        _VARIANTS = {**cfg["variants"], **cfg.get("ablation_variants", {})}
     return _VARIANTS
 
 
