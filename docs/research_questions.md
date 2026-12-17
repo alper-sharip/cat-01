@@ -65,3 +65,18 @@ than any motor property tested. No motor closes the locked-vs-rigid gap at equal
   rigid body. That is the first hint in favour of H1, and it needs its own pre-registered run.
 
 See `docs/experiments.md` → "Spine fixes" and `results/reports/spine_fixes.md`.
+
+### Spine confirmation run (pre-registered, fresh seeds 10–29, rigid push fixed)
+
+- **H2, corrected and confirmed on new pushes.** A locked spine at kp 40 or kp 320 is equivalent
+  to the rigid body within ±1 pp (−0.3 [−0.6, +0.0] and −0.0 [−0.3, +0.3]). A soft locked spine
+  (kp 8) falls 1.4 pp [1.0, 1.9] more. So "having a spine joint" costs stability only if the
+  joint is soft. M7's −3.1 pp was 1.7 pp of push bug plus 1.4 pp of softness.
+- **H1, direction supported by a new pre-registered test.** A stiff spine with the active law
+  survives +0.9 pp [+0.5, +1.3] more pushes than the rigid body (kp 320; +1.1 [+0.7, +1.5] at
+  kp 40), with the gain in sideways pushes. H1's original criterion (non-overlapping
+  critical-impulse CIs) was not re-tested and stays unmet from M7.
+- Still open: the active law's turning penalty; whether a learned controller finds a larger
+  effect; whether any of this holds outside MuJoCo.
+
+See `docs/experiments.md` → "Spine confirmation run" and `results/reports/spine_confirmation.md`.

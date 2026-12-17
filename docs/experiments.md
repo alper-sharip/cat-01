@@ -276,3 +276,44 @@ friction, or backlash on the new variants) and noise-free trigger signals in the
 detection delay, hold time, armature and the hobby-servo stiffness figure are estimates; the
 walking check is a screen, not a measurement; no correction for multiple comparisons (21
 pre-registered and 10 amendment comparisons). The post-hoc reading is exploratory.
+
+## Spine confirmation run (MuJoCo, scripted control; pre-registered, fresh seeds)
+
+Why: the spine-fixes run found the rigid push bug and, against the corrected rigid body, a
+post-hoc hint that a stiff active spine survives more pushes (+1.2 pp [+0.6, +1.7], seeds 0–9).
+A comparison chosen after seeing the data is a hypothesis, so it was tested once on new pushes.
+
+What was done, in order:
+
+1. **Rigid push fixed.** The whole push now lands on the trunk by default (`push_split`,
+   regression tests). `--legacy-rigid-push` reproduces any run made before the fix. Gate
+   (`scripts/verify_rigid_push_fix.py`): the new default equals the stored `rigid_trunk_push`
+   trials, the legacy switch equals the stored `rigid` trials, and a spined variant is
+   unchanged, 2,160 of 2,160 trials each in all 34 stored columns.
+2. **Pre-registration** (`experiments/spine_confirmation/config.yaml`, commit bffddb9, pushed
+   before the run): seeds 10–29, never used before; 7 variants × 4,320 identical pushes; one
+   primary test (P1) and seven secondary comparisons with their rules.
+3. **One run**, uninterrupted, from a clean tree: `results/spine_confirmation/20261217-075959/`.
+   Report: `results/reports/spine_confirmation.md`.
+
+Result:
+
+- **P1 confirmed.** Stiff spine (kp 320) with the active law minus rigid body: **+0.9 pp
+  [+0.5, +1.3]**. Only the spine survived 53 pushes, only the rigid body 14 (exact McNemar
+  p = 1.8e-06). Resampling seeds instead of pushes gives [+0.6, +1.2]; the spine was ahead in
+  18 of 20 seeds and behind in 1.
+- **The realistic servo does it too** (secondary): kp 40 with the active law, +1.1 pp
+  [+0.7, +1.5] against rigid.
+- **A stiff locked spine costs nothing** (secondary, equivalence within ±1 pp): kp 40
+  −0.3 [−0.6, +0.0]; kp 320 −0.0 [−0.3, +0.3].
+- **A soft spine does cost** (secondary): kp 8 locked −1.4 [−1.9, −1.0]; kp 8 with the active
+  law is still below rigid, −0.6 [−1.0, −0.2] (reported, no rule).
+- The active law adds +0.9 pp at kp 8 and at kp 320 (both CIs above 0).
+- Descriptive: the gain is in sideways pushes (+1.3 to +1.7 pp in the four left/right cells,
+  each CI above 0) and absent for front/back pushes (−0.2 to +0.7, all CIs include 0).
+
+How to read it: the effect is real in this simulation and small — about 9 more pushes survived
+per 1,000. It answers "does an actively controlled spine help push recovery at all?" with a
+qualified yes, for sideways pushes, when the spine is stiff. It is not H1's original
+criterion (critical impulse), and the same active law still slows and destabilises turning.
+Limits as before: MuJoCo only, scripted control, idealised actuators, estimated parameters.

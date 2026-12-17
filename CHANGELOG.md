@@ -30,6 +30,8 @@
   indexing the last body.
 - `experiments/spine_confirmation/config.yaml` (pre-registered) and
   `scripts/run_spine_confirmation.py`: one confirmatory test on fresh seeds 10-29.
+- Result (`results/reports/spine_confirmation.md`): stiff active spine vs rigid body
+  +0.9 pp [+0.5, +1.3], confirmed by the pre-registered rule.
 
 ## 0.4.0 — Milestones 3–7 in MuJoCo (2026-12-03)
 

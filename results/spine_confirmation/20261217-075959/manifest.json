@@ -1,0 +1,20 @@
+{
+  "run_name": "spine_confirmation",
+  "seed": 0,
+  "configs": {
+    "spine_confirmation": "9f7b48f136ec8f7c",
+    "sweep": "768008e02fed14fe",
+    "push_grid": "f10166c9b49d1df3",
+    "locomotion": "803acd20484d73ba",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-17T15:59:59.397423+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "bffddb93ef77b36665de5dc0da799a3dac247354",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "notes": "seeds 10-29; rigid push on the trunk; mass_normalised=True"
+}
