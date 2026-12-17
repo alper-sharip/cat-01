@@ -29,6 +29,7 @@ from cat01.control.controller import ScriptedController
 from cat01.control.spine_variants import (
     FIXES_CONFIG,
     REFLEX_CALIBRATION,
+    REFLEX_CALIBRATION_AMENDED,
     SWEEP_CONFIG,
     load_reflex_calibration,
     load_spine_variants,
@@ -252,10 +253,13 @@ def analyze(run: Path) -> None:
         return next(c for g in comparisons.values() for c in g if c["a"] == a and c["b"] == b)
 
     # ---- per-variant spine load, reflex behaviour, walking flags ------------------------
-    cal = load_reflex_calibration() or {}
-    cal_summary = {}
-    if cal.get("source_run") and (REPO_ROOT / cal["source_run"] / "summary.json").exists():
-        cal_summary = json.loads((REPO_ROOT / cal["source_run"] / "summary.json").read_text())
+    def calibration(path: Path) -> tuple[dict, dict]:
+        cal = load_reflex_calibration(path) or {}
+        src = REPO_ROOT / cal.get("source_run", "missing") / "summary.json"
+        return cal, (json.loads(src.read_text()) if src.exists() else {})
+
+    cal, cal_summary = calibration(REFLEX_CALIBRATION)
+    cal2, cal2_summary = calibration(REFLEX_CALIBRATION_AMENDED)
     after = cfg["reflex_calibration"]["pushes"]["window_after_push_end_s"]
     spine, reflex = {}, {}
     for n, v in sweep.items():
@@ -342,15 +346,19 @@ def analyze(run: Path) -> None:
             "The gap does not close: neither kp 80, 160 or 320 nor the near-weld diagnostic "
             "reaches the rigid body. Stiffness alone does not close the gap in this model."
         )
-    rl = reflex.get("reflex_locked", {})
-    crit = {
-        "(i) better than always-soft kp 8": cmp("reflex_locked", "servo_locked")["lo"] > 0,
-        "(ii) not worse than always-stiff kp 320": _closed(cmp("reflex_locked", "servo_k320")),
-        "(iii) no falls and no false triggers when walking/turning": all(
-            by[n]["loco_falls"] == 0 and reflex[n]["walking_false_triggers"] == 0
-            for n in groups["fix3_reflex"]
-        ),
-    }
+
+    def reflex_criteria(locked: str, both: list[str]) -> dict[str, bool]:
+        return {
+            "(i) better than always-soft kp 8": cmp(locked, "servo_locked")["lo"] > 0,
+            "(ii) not worse than always-stiff kp 320": _closed(cmp(locked, "servo_k320")),
+            "(iii) no falls and no false triggers when walking/turning": all(
+                by[n]["loco_falls"] == 0 and reflex[n]["walking_false_triggers"] == 0 for n in both
+            ),
+        }
+
+    crit = reflex_criteria("reflex_locked", groups["fix3_reflex"])
+    crit2 = reflex_criteria("reflex2_locked", groups["fix3_amended"])
+    oracle_matches_stiff = _closed(cmp("reflex_oracle_locked", "servo_k320"))
     mass_gone = (
         cmp("xm430", "xm430_no_mass")["lo"] <= 0 <= cmp("xm430", "xm430_no_mass")["hi"]
         and cmp("servo_plus_mass", "servo_locked")["lo"]
@@ -365,6 +373,9 @@ def analyze(run: Path) -> None:
         fix2_verdict=stiff_verdict,
         fix3_criteria={k: bool(v) for k, v in crit.items()},
         fix3_working_fix=bool(all(crit.values())),
+        fix3_amended_criteria={k: bool(v) for k, v in crit2.items()},
+        fix3_amended_working_fix=bool(all(crit2.values())),
+        fix3_oracle_as_good_as_always_stiff=bool(oracle_matches_stiff),
     )
 
     # ---- figure: one axis, rows grouped by fix ------------------------------------------
@@ -372,7 +383,10 @@ def analyze(run: Path) -> None:
         ("Reference (identical to the earlier sweep)", groups["fix1_reproduce"][1:]),
         ("Fix 1 · the +50 g variants under mass-normalised pushes", groups["fix1_mass"]),
         ("Fix 2 · stiffer spine", groups["fix2_stiffness"]),
-        ("Fix 3 · reflex spine (soft, stiff when pushed)", groups["fix3_reflex"]),
+        (
+            "Fix 3 · reflex spine (soft, stiff when pushed)",
+            groups["fix3_reflex"] + groups["fix3_amended"] + groups["fix3_oracle"],
+        ),
         ("Diagnostic · push-application bug in the rigid baseline", groups["diagnostics"]),
     ]
     n_rows = sum(len(names) + 1 for _, names in sections)
@@ -624,84 +638,122 @@ def analyze(run: Path) -> None:
         "## Fix 3. Reflex spine: soft normally, stiff when pushed",
         "",
     ]
-    if cal_summary:
-        sig, ch = cal_summary["signals"], cal_summary["chosen"]
-        rc = cal_summary["reflex_check"]
-        L += [
-            f"Calibration on tuning seeds only (`{cal['source_run']}/`; rule written first): "
-            "threshold = 1.5 × the largest value seen in undisturbed standing, trotting and "
-            "turning; choose the signal with the largest separation (10th percentile of the "
-            "tuning-push peaks ÷ largest undisturbed value).",
+
+    def calibration_lines(cal: dict, summ: dict, intro: str) -> list[str]:
+        if not summ:
+            return []
+        sig, ch, rc = summ["signals"], summ["chosen"], summ["reflex_check"]
+        out = [
+            f"{intro} (`{cal['source_run']}/`):",
             "",
             "| Signal | Largest undisturbed | Threshold | Push peak, 10th pct | Separation "
             "| Tuning pushes detected | All-impulse sample detected |",
             "|---|---|---|---|---|---|---|",
         ]
-        for name, s in sig.items():
+        for name, v in sig.items():
             mark = " **(chosen)**" if name == ch["signal"] else ""
-            L.append(
-                f"| `{name}`{mark} | {s['largest_undisturbed']:.3f} | {s['threshold']} | "
-                f"{s['push_peak_p10']:.3f} | {s['separation']:.2f} | "
-                f"{s['tuning_detected']}/{s['tuning_n']} | "
-                f"{s['extended_detected']}/{s['extended_n']} |"
+            out.append(
+                f"| `{name}`{mark} | {v['largest_undisturbed']:.3f} | {v['threshold']} | "
+                f"{v['push_peak_p10']:.3f} | {v['separation']:.2f} | "
+                f"{v['tuning_detected']}/{v['tuning_n']} | "
+                f"{v['extended_detected']}/{v['extended_n']} |"
             )
-        L += [
+        return out + [
             "",
             f"Chosen: `{ch['signal']}` > {ch['threshold']}. Check of the real reflex actuator on "
             f"tuning seeds: {rc['false_triggers_total']} false triggers in "
-            f"{rc['undisturbed_runs']} undisturbed runs "
-            f"({rc['undisturbed_falls']} falls); "
+            f"{rc['undisturbed_runs']} undisturbed runs ({rc['undisturbed_falls']} falls); "
             f"{rc['tuning_detected_in_window'][0]}/{rc['tuning_detected_in_window'][1]} tuning "
             f"pushes and {rc['extended_detected_in_window'][0]}/"
             f"{rc['extended_detected_in_window'][1]} pushes of the all-impulse sample detected "
             f"by push end + {after} s.",
             "",
         ]
+
+    def cmp_lines(group: str, head: str) -> list[str]:
+        return [
+            f"| {head} (a − b) | Difference (pp) |",
+            "|---|---|",
+            *[
+                f"| {by[c['a']]['label']} − {by[c['b']]['label']} | {_fmt_cmp(c)} |"
+                for c in comparisons[group]
+            ],
+            "",
+        ]
+
+    def criteria_lines(c: dict, what: str) -> list[str]:
+        return [
+            f"Criteria for 'a working fix', {what}:",
+            "",
+            *[f"- {k}: **{'met' if v else 'not met'}**" for k, v in c.items()],
+            "",
+            f"**Verdict: {'' if all(c.values()) else 'not '}a working fix by the pre-registered "
+            "rule.**",
+            "",
+        ]
+
     L += [
-        "Evaluation (seeds 0-9):",
+        "Signals are idealised (no noise). Calibration uses tuning seeds only, with the rule "
+        "written first: threshold = 1.5 × the largest value seen in undisturbed standing, "
+        "trotting and turning; choose the signal with the largest separation (10th percentile "
+        "of the tuning-push peaks ÷ largest undisturbed value). A separation below 1.5 means "
+        "the threshold sits above a tenth of the pushes.",
         "",
-        "| Pre-registered comparison (a − b) | Difference (pp) |",
-        "|---|---|",
-        *[
-            f"| {by[c['a']]['label']} − {by[c['b']]['label']} | {_fmt_cmp(c)} |"
-            for c in comparisons["fix3_reflex"]
-        ],
+        *calibration_lines(cal, cal_summary, "Pre-registered calibration, three candidates"),
+        *calibration_lines(
+            cal2,
+            cal2_summary,
+            "Amendment 1 (made after the calibration above and before any evaluation run): "
+            "same rule, two more candidates, horizontal acceleration averaged over 50 and "
+            "100 ms",
+        ),
+        "### Evaluation (seeds 0-9)",
         "",
         "| Reflex variant | Survival | Pushes detected by push end + "
         f"{after} s | Detected at any time | Falls detected in time | Median time to stiff "
         "| False triggers before the push | False triggers, walking/turning check |",
         "|---|---|---|---|---|---|---|---|",
     ]
-    for n in groups["fix3_reflex"]:
+    reflex_names = groups["fix3_reflex"] + groups["fix3_amended"] + groups["fix3_oracle"]
+    for n in reflex_names:
         r = reflex[n]
+        lat = r["median_time_to_stiff_s"]
         L.append(
             f"| {by[n]['label']} | {pct(by[n]['survival'])} | "
             f"{r['detected_in_window']}/{r['pushes']} "
             f"({pct(r['detected_in_window'] / r['pushes'])}) | "
             f"{r['detected_ever']}/{r['pushes']} | "
             f"{r['falls_detected_in_window']}/{r['falls']} | "
-            f"{r['median_time_to_stiff_s'] * 1000:.0f} ms | {r['pre_push_false_triggers']} "
+            f"{'—' if lat is None else f'{lat * 1000:.0f} ms'} | {r['pre_push_false_triggers']} "
             f"({r['stiff_at_push']} pushes began stiff) | "
             f"{r['walking_false_triggers']} in {r['walking_runs']} runs |"
         )
-    if rl:
+    L.append("")
+    for n in (groups["fix3_reflex"][0], groups["fix3_amended"][0]):
         L += [
-            "",
-            "Detected by push end + "
-            f"{after} s, by impulse ({by['reflex_locked']['label']}): "
+            f"Detected by push end + {after} s, by impulse ({by[n]['label']}): "
             + ", ".join(
-                f"{j} N·s {a}/{b}" for j, (a, b) in rl["detected_in_window_by_impulse"].items()
+                f"{j} N·s {a}/{b}"
+                for j, (a, b) in reflex[n]["detected_in_window_by_impulse"].items()
             )
             + ".",
+            "",
         ]
     L += [
-        "",
-        "Pre-registered criteria for 'a working fix':",
-        "",
-        *[f"- {k}: **{'met' if v else 'not met'}**" for k, v in crit.items()],
-        "",
-        f"**Verdict: {'' if all(crit.values()) else 'not '}a working fix by the pre-registered "
-        "rule.**",
+        *cmp_lines("fix3_reflex", "Pre-registered comparison"),
+        *criteria_lines(crit, "pre-registered reflex (three-candidate trigger)"),
+        *cmp_lines("fix3_amended", "Amendment 1 comparison, re-calibrated trigger"),
+        *criteria_lines(crit2, "amendment 1 reflex (re-calibrated trigger)"),
+        *cmp_lines("fix3_oracle", "Amendment 1 comparison, perfect-detector diagnostic"),
+        "Reading the oracle (rule written before the run): the perfect-detector reflex is "
+        + (
+            "as good as the always-stiff kp 320 spine (CI includes 0 or lies above it), so "
+            "stiffening only during and 0.5 s after a push loses nothing, and any shortfall of "
+            "the real triggers is a detection problem."
+            if oracle_matches_stiff
+            else "below the always-stiff kp 320 spine, so being soft until the push arrives "
+            "loses something that no trigger can recover."
+        ),
         "",
         "## All variants: push survival",
         "",
@@ -744,6 +796,7 @@ def analyze(run: Path) -> None:
         spine_load=spine,
         reflex=reflex,
         reflex_calibration=cal,
+        reflex_calibration_amended=cal2,
         walking_flags=flags,
         decisions=decisions,
     )
@@ -765,13 +818,14 @@ def main() -> int:
     if args.analyze:
         analyze(args.analyze)
         return 0
-    if load_reflex_calibration() is None:
-        raise SystemExit("run scripts/calibrate_reflex.py first (no reflex_calibration.yaml)")
+    if not (REFLEX_CALIBRATION.exists() and REFLEX_CALIBRATION_AMENDED.exists()):
+        raise SystemExit("run scripts/calibrate_reflex.py (and --amended) first")
     assert cfg["reuse_push_grid_from"] == str(PUSH.relative_to(REPO_ROOT))
     grid, sweep = load_yaml(PUSH), run_sweep(cfg)
     configs = {
         "spine_fixes": FIXES_CONFIG,
         "reflex_calibration": REFLEX_CALIBRATION,
+        "reflex_calibration_amended": REFLEX_CALIBRATION_AMENDED,
         "sweep": SWEEP_CONFIG,
         "push_grid": PUSH,
         "locomotion": LOC,

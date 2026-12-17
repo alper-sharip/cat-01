@@ -124,8 +124,10 @@ def run_trial(
 
     env = Cat01MujocoEnv(t.condition)
     m_ref = float(env.model.body_subtreemass[env._root])  # before any variant adds mass
+    variant = _variants()[t.spine_variant] if t.spine_variant is not None else {}
     if t.spine_variant is not None:
-        env.use_spine_variant(_variants()[t.spine_variant])
+        env.use_spine_variant(variant)
+    oracle = bool(variant.get("oracle_trigger"))  # diagnostic: told when the push happens
     if trace is not None:
         env.signal_log = []
     if t.spine_kp is not None:
@@ -186,6 +188,7 @@ def run_trial(
     total_steps = push_steps + int(round(t.observe / T))
     for k in range(total_steps):
         if k < push_steps:
+            env.oracle = 1.0 if oracle else 0.0
             env.data.xfrc_applied[:] = 0.0
             if trunk_only:
                 env.data.xfrc_applied[env._root, :3] = force
@@ -193,6 +196,7 @@ def run_trial(
                 env.data.xfrc_applied[env._front, :3] = force * m_front / m_total
                 env.data.xfrc_applied[env._root, :3] = force * (1 - m_front / m_total)
         elif k == push_steps:
+            env.oracle = 0.0
             env.data.xfrc_applied[:] = 0.0
         s = env.step(ctl.compute(s, cmd, T))
         energy += env.mechanical_power() * T

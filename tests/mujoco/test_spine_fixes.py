@@ -79,6 +79,38 @@ def test_body_signals_are_zero_at_rest_and_see_a_push():
     hit = dict(zip(SIGNALS, np.array(env.signal_log)[:, 1:].max(axis=0), strict=True))
     assert hit["accel_h"] > 5.0  # 20 N on a 1.4 kg robot, less what the feet resist
     assert hit["gyro_rp"] > 0.1 and hit["spine_speed"] > 0.1
+    # 6 ms into the push the longer windows still span it whole: same average acceleration
+    assert hit["accel_h_50ms"] == pytest.approx(hit["accel_h"], rel=0.35)
+
+
+def test_longer_acceleration_windows_average_the_same_velocity_history():
+    env = Cat01MujocoEnv("locked")
+    env.reset()
+    env.signal_log = []
+    pose = env.default_pose()
+    env.push(np.array([6.0, 0.0, 0.0]))
+    for _ in range(12):  # 120 physics steps = 0.24 s
+        env.step(pose)
+    log = np.array(env.signal_log)
+    a10, a100 = log[:, 1 + SIGNALS.index("accel_h")], log[:, 1 + SIGNALS.index("accel_h_100ms")]
+    assert a100[60:].max() <= a10[10:].max() + 1e-9  # averaging never exceeds the peak
+    assert a100[-1] > 0.0 and np.isfinite(log).all()
+
+
+def test_oracle_reflex_stiffens_10_ms_into_the_push_and_only_then():
+    spec = TrialSpec(
+        "locked", "stand", "left", 1.2, 0.1, 3, raibert_gain=0.15, observe=1.0,
+        spine_variant="reflex_oracle_locked",
+    )  # fmt: skip
+    res = run_trial(spec)
+    assert not res.fell
+    assert res.spine_triggers_pre == 0 and not res.spine_stiff_at_push
+    assert res.spine_triggers_post == 1
+    assert res.spine_trigger_latency == pytest.approx(0.01)
+    # stiff from push start + 0.01 s until push end + 0.5 s (+ the delay on the last sample)
+    assert res.spine_stiff_time == pytest.approx(0.1 + 0.5, abs=0.005)
+    soft = run_trial(replace(spec, spine_variant="servo_locked"))
+    assert res.max_spine_deflection_deg < soft.max_spine_deflection_deg
 
 
 def test_reflex_spine_trots_through_forced_switching_without_falling():

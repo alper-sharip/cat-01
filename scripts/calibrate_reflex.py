@@ -12,6 +12,8 @@ Rule (pre-registered in experiments/spine_fixes/config.yaml -> reflex_calibratio
    ReflexServo with it: false triggers when undisturbed, fraction of pushes detected.
 
     python scripts/calibrate_reflex.py --processes 2     # -> results/reflex_calibration/<run>/
+    python scripts/calibrate_reflex.py --amended         # amendment 1: five candidate signals,
+                                                         # -> reflex_calibration_amended.yaml
 """
 
 from __future__ import annotations
@@ -29,7 +31,12 @@ from run_actuator_sweep import CONDITION, LOC, PUSH, write_csv
 
 from cat01.config import REPO_ROOT, load_yaml
 from cat01.control.controller import ScriptedController
-from cat01.control.spine_variants import FIXES_CONFIG, REFLEX_CALIBRATION, load_spine_variants
+from cat01.control.spine_variants import (
+    FIXES_CONFIG,
+    REFLEX_CALIBRATION,
+    REFLEX_CALIBRATION_AMENDED,
+    load_spine_variants,
+)
 from cat01.locomotion.gait import Command
 from cat01.mujoco_sim import push
 from cat01.mujoco_sim.env import SIGNALS, Cat01MujocoEnv
@@ -61,7 +68,7 @@ def undisturbed(args) -> dict:
             break
     log = np.array(env.signal_log)
     row = dict(spine=name, mode=v["mode"], command=cmd["label"], seed=seed, fell=fell)
-    for i, sig in enumerate(SIGNALS):
+    for i, sig in enumerate(SIGNALS):  # every signal the env computes, candidate or not
         k = int(np.argmax(log[:, i + 1]))
         row[f"max_{sig}"] = float(log[k, i + 1])
         row[f"t_max_{sig}"] = float(log[k, 0])
@@ -111,9 +118,16 @@ def round_sig(x: float, n: int = 4) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--processes", type=int, default=2)
+    ap.add_argument("--amended", action="store_true", help="amendment 1: five candidate signals")
     args = ap.parse_args()
     cfg = load_yaml(FIXES_CONFIG)
     cal, grid = cfg["reflex_calibration"], load_yaml(PUSH)
+    target, reflex_names = REFLEX_CALIBRATION, cfg["groups"]["fix3_reflex"]
+    if args.amended:
+        cal = {**cal, **cfg["reflex_calibration_amendment"]}
+        target, reflex_names = REFLEX_CALIBRATION_AMENDED, cal["reflex_variants"]
+    candidates = cal["signals"]
+    assert set(candidates) <= set(SIGNALS)
     seeds = cal["seeds"]
     assert min(seeds) >= 1000 and min(cal["report_only"]["extended_seeds"]) >= 1000
     assert seeds == list(
@@ -123,7 +137,7 @@ def main() -> int:
     )
     out = REPO_ROOT / "results" / "reflex_calibration" / time.strftime("%Y%m%d-%H%M%S")
     start_run(
-        "reflex_calibration",
+        "reflex_calibration_amended" if args.amended else "reflex_calibration",
         min(seeds),
         {
             "spine_fixes": FIXES_CONFIG,
@@ -132,7 +146,7 @@ def main() -> int:
             "simulation": REPO_ROOT / "configs" / "simulation.yaml",
         },
         out,
-        notes="tuning seeds only; writes experiments/spine_fixes/reflex_calibration.yaml",
+        notes=f"tuning seeds only; writes {target.relative_to(REPO_ROOT)}",
     )
     und, after = cal["undisturbed"], cal["pushes"]["window_after_push_end_s"]
     factor = cal["threshold_factor"]
@@ -149,8 +163,8 @@ def main() -> int:
         write_csv(out / "undisturbed.csv", calm)
         if any(r["fell"] or not r["finite"] for r in calm):
             raise RuntimeError("an undisturbed calibration run fell or went non-finite")
-        largest = {sig: max(r[f"max_{sig}"] for r in calm) for sig in SIGNALS}
-        threshold = {sig: round_sig(factor * largest[sig]) for sig in SIGNALS}
+        largest = {sig: max(r[f"max_{sig}"] for r in calm) for sig in candidates}
+        threshold = {sig: round_sig(factor * largest[sig]) for sig in candidates}
         print("largest undisturbed:", largest, "\nthresholds:", threshold, flush=True)
 
         # 2. pushes on the soft spine: tuning grid (selection) + extended (report only) --
@@ -173,8 +187,8 @@ def main() -> int:
             seed=sp.seed,
             fell=tr["fell"],
         )
-        for k, sig in enumerate(SIGNALS):
-            x = tr["signals"][:, k]
+        for sig in candidates:
+            x = tr["signals"][:, SIGNALS.index(sig)]
             over = np.nonzero(x > threshold[sig])[0]
             row[f"peak_{sig}"] = float(x.max())
             row[f"detected_{sig}"] = bool(len(over))
@@ -185,7 +199,7 @@ def main() -> int:
     # 3. the pre-registered choice ---------------------------------------------------
     tune = [r for r in rows if r["sample"] == "tuning"]
     per_signal = {}
-    for sig in SIGNALS:
+    for sig in candidates:
         peaks = np.array([r[f"peak_{sig}"] for r in tune])
         lat = np.array([r[f"latency_{sig}"] for r in tune])
         ext = [r for r in rows if r["sample"] == "extended"]
@@ -215,9 +229,10 @@ def main() -> int:
         )
     best = max(cal["signals"], key=lambda sig: per_signal[sig]["separation"])  # ties: first
     chosen = dict(signal=best, threshold=threshold[best])
-    REFLEX_CALIBRATION.write_text(
+    target.write_text(
         "# Written by scripts/calibrate_reflex.py from tuning seeds only. Do not edit by hand.\n"
-        f"# Rule: experiments/spine_fixes/config.yaml -> reflex_calibration. Run: {out.name}\n"
+        "# Rule: experiments/spine_fixes/config.yaml -> reflex_calibration"
+        f"{'_amendment' if args.amended else ''}. Run: {out.name}\n"
         f"signal: {best}\n"
         f"threshold: {threshold[best]}   # {factor} x largest undisturbed value "
         f"({largest[best]:.6g})\n"
@@ -227,7 +242,6 @@ def main() -> int:
     print("chosen:", chosen, flush=True)
 
     # 4. check the real ReflexServo with the chosen trigger ---------------------------
-    reflex_names = cfg["groups"]["fix3_reflex"]
     with Pool(args.processes) as pool:
         jobs = [
             (n, c, s, und["settle_excluded_s"], und["duration_s"])
@@ -260,6 +274,9 @@ def main() -> int:
         return [int(sum(r[key] for r in sel)), len(sel)]
 
     summary = dict(
+        amended=bool(args.amended),
+        candidates=candidates,
+        reflex_variants=reflex_names,
         chosen=chosen,
         rule=dict(threshold_factor=factor, window_after_push_end_s=after, seeds=seeds),
         signals=per_signal,
@@ -297,7 +314,7 @@ def main() -> int:
     )
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
-    print("->", out, "and", Path(REFLEX_CALIBRATION).relative_to(REPO_ROOT))
+    print("->", out, "and", Path(target).relative_to(REPO_ROOT))
     return 0
 
 

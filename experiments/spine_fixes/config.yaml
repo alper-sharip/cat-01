@@ -6,6 +6,20 @@
 # across variants. Calibration and stability checks use seeds >= 1000 only.
 # Anything decided after seeing evaluation data is labelled post-hoc in the report.
 #
+#
+# AMENDMENT 1 (after the stability check and the first reflex calibration, both on tuning
+# seeds; BEFORE any evaluation run). The first calibration (results/reflex_calibration/
+# 20261217-013247) found that none of the three pre-registered signals separates pushes from
+# ordinary trotting and turning: best separation 0.75 (accel_h), 32 of 288 tuning pushes
+# detected. The pre-registered reflex variants are kept and evaluated exactly as planned.
+# Added, each marked "AMENDMENT 1" below:
+#   * reflex2_locked / reflex2_active: the same reflex servo with the trigger re-calibrated by
+#     the same rule over five candidates (the original three + horizontal acceleration
+#     averaged over 50 and 100 ms);
+#   * reflex_oracle_locked / reflex_oracle_active: a diagnostic perfect detector (the
+#     simulator tells the servo when the push starts), an upper bound for any trigger.
+# Everything in this amendment was written with no evaluation data in hand.
+#
 # "est." = engineering estimate, not a datasheet or measured value.
 reuse_push_grid_from: experiments/disturbance_recovery/config.yaml
 reuse_variants_from: experiments/spine_actuators/config.yaml
@@ -50,6 +64,29 @@ variants:
   reflex_active:      {label: "Reflex servo, kp 8 -> 320 when pushed, active", mode: active,
                        actuator: {type: reflex, soft: {kp: 8, kd: 0.2}, stiff: {kp: 320, kd: 1.2728},
                                   stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5}, armature: 0.005}
+  # AMENDMENT 1: same servo, trigger from experiments/spine_fixes/reflex_calibration_amended.yaml
+  # (scripts/calibrate_reflex.py --amended; rule in `reflex_calibration_amendment` below).
+  reflex2_locked:     {label: "Reflex servo, re-calibrated trigger (amendment)", mode: locked,
+                       actuator: {type: reflex, trigger: amended, soft: {kp: 8, kd: 0.2},
+                                  stiff: {kp: 320, kd: 1.2728}, stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5},
+                       armature: 0.005}
+  reflex2_active:     {label: "Reflex servo, re-calibrated trigger (amendment), active", mode: active,
+                       actuator: {type: reflex, trigger: amended, soft: {kp: 8, kd: 0.2},
+                                  stiff: {kp: 320, kd: 1.2728}, stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5},
+                       armature: 0.005}
+  # AMENDMENT 1, DIAGNOSTIC (not hardware): perfect detector. The trial runner raises the
+  # `oracle` signal for exactly as long as the push force is applied; the servo still waits
+  # its 0.01 s delay and holds 0.5 s after the push ends. No robot can know this.
+  reflex_oracle_locked: {label: "Diagnostic: reflex servo with a perfect push detector (not hardware)",
+                       mode: locked, diagnostic: true, oracle_trigger: true,
+                       actuator: {type: reflex, signal: oracle, threshold: 0.5, soft: {kp: 8, kd: 0.2},
+                                  stiff: {kp: 320, kd: 1.2728}, stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5},
+                       armature: 0.005}
+  reflex_oracle_active: {label: "Diagnostic: reflex servo with a perfect push detector, active (not hardware)",
+                       mode: active, diagnostic: true, oracle_trigger: true,
+                       actuator: {type: reflex, signal: oracle, threshold: 0.5, soft: {kp: 8, kd: 0.2},
+                                  stiff: {kp: 320, kd: 1.2728}, stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5},
+                       armature: 0.005}
   # DIAGNOSTIC for a bug found while writing this experiment (before any evaluation run):
   # the rigid model has no front segment, so the push split in push.py puts 1.8 % of the
   # force on the last body of the model (the rear-right shank) instead of the trunk. Total
@@ -58,17 +95,21 @@ variants:
   rigid_trunk_push:   {label: "Diagnostic: rigid body, whole push on the trunk", mode: rigid,
                        diagnostic: true, push_at_trunk: true}
 
-# Variants run, in this order (names resolve across both configs). 17 x 2,160 pushes.
+# Variants run, in this order (names resolve across both configs). 21 x 2,160 pushes
+# (17 in the original pre-registration + 4 from amendment 1).
 run_order: [rigid, servo_locked, servo_stiff, servo_active, xm430_no_mass,
             xm430, xm430_active, servo_plus_mass,
             servo_k80, servo_k160, servo_k320, servo_k320_active, near_weld, k320_strong,
-            reflex_locked, reflex_active, rigid_trunk_push]
+            reflex_locked, reflex_active, rigid_trunk_push,
+            reflex2_locked, reflex2_active, reflex_oracle_locked, reflex_oracle_active]
 
 groups:
   fix1_reproduce: [rigid, servo_locked, servo_stiff, servo_active, xm430_no_mass]   # no added mass
   fix1_mass:      [xm430, xm430_active, servo_plus_mass]                            # +50 g of motors
   fix2_stiffness: [servo_k80, servo_k160, servo_k320, servo_k320_active, near_weld, k320_strong]
   fix3_reflex:    [reflex_locked, reflex_active]
+  fix3_amended:   [reflex2_locked, reflex2_active]                    # amendment 1
+  fix3_oracle:    [reflex_oracle_locked, reflex_oracle_active]        # amendment 1, diagnostic
   diagnostics:    [rigid_trunk_push]
 
 # ---------------------------------------------------------------------------------------
@@ -99,6 +140,18 @@ comparisons:
     - {a: reflex_locked, b: rigid}
     - {a: reflex_active, b: servo_active}
     - {a: reflex_active, b: servo_k320_active}
+  fix3_amended:                               # amendment 1: same five questions
+    - {a: reflex2_locked, b: servo_locked}
+    - {a: reflex2_locked, b: servo_k320}
+    - {a: reflex2_locked, b: rigid}
+    - {a: reflex2_active, b: servo_active}
+    - {a: reflex2_active, b: servo_k320_active}
+  fix3_oracle:                                # amendment 1: upper bound for any trigger
+    - {a: reflex_oracle_locked, b: servo_locked}
+    - {a: reflex_oracle_locked, b: servo_k320}
+    - {a: reflex_oracle_locked, b: rigid}
+    - {a: reflex_oracle_active, b: servo_active}
+    - {a: reflex_oracle_active, b: servo_k320_active}
   diagnostics:
     - {a: rigid_trunk_push, b: rigid}
 
@@ -123,6 +176,14 @@ decision_rules:
     has a CI above 0; (ii) reflex_locked - servo_k320 has a CI that includes 0 or lies above it;
     (iii) no falls and zero false triggers in the walking/turning check. reflex_locked - rigid
     and both reflex_active comparisons are reported as they come out.
+  fix3_amendment: >
+    (Amendment 1.) reflex2 is judged by the same three criteria as fix3_reflex, with reflex2 in
+    place of reflex, and is reported as an amended (not originally pre-registered) variant.
+    The oracle is read as a bound: if reflex_oracle_locked - servo_k320 has a CI that includes 0
+    or lies above it, stiffening only during and 0.5 s after a push is as good as being stiff
+    all the time, and any shortfall of reflex/reflex2 is a detection problem; if the oracle is
+    below servo_k320, the reflex idea itself (soft until pushed) loses something that detection
+    cannot recover.
   walking_side_effects: >
     Walking/turning check: 3 commands x seeds 0-2 x 8 s, no pushes (too few runs for CIs; read
     as a screen, not a measurement). A variant is flagged if any run falls, or versus the kp 8
@@ -174,3 +235,15 @@ reflex_calibration:
     # grid but with tuning seeds, and a check of the real ReflexServo with the chosen threshold:
     # false triggers in the undisturbed runs, fraction of pushes detected.
     extended_seeds: [1000, 1001]
+
+# ---------------------------------------------------------------------------------------
+# AMENDMENT 1: second calibration (scripts/calibrate_reflex.py --amended), same seeds, runs,
+# pushes, detection window, threshold factor and selection rule as `reflex_calibration`
+# above; only the candidate list changes. Writes reflex_calibration_amended.yaml, used by
+# reflex2_locked / reflex2_active. Written before it ran.
+reflex_calibration_amendment:
+  signals: [spine_speed, gyro_rp, accel_h, accel_h_50ms, accel_h_100ms]
+  # accel_h_50ms / accel_h_100ms: horizontal acceleration of the root averaged over 50 / 100 ms
+  # (= velocity change over the window / window). Reason for adding them: undisturbed maxima of
+  # the 10 ms signals come from foot strikes and gait start, which are brief; a push is sustained.
+  reflex_variants: [reflex2_locked, reflex2_active]

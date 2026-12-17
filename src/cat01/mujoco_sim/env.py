@@ -22,8 +22,10 @@ from cat01.sensors.state import RobotState
 
 SIM_CONFIG = REPO_ROOT / "configs" / "simulation.yaml"
 # Disturbance signals a reflex spine can trigger on (see ``Cat01MujocoEnv._update_signals``).
-SIGNALS = ("spine_speed", "gyro_rp", "accel_h")
-ACCEL_WINDOW = 0.010  # s, averaging window of the horizontal-acceleration signal
+SIGNALS = ("spine_speed", "gyro_rp", "accel_h", "accel_h_50ms", "accel_h_100ms")
+# s, averaging windows of the horizontal-acceleration signals. The 50 and 100 ms windows
+# were added after the first reflex calibration (see experiments/spine_fixes/config.yaml).
+ACCEL_WINDOWS = {"accel_h": 0.010, "accel_h_50ms": 0.050, "accel_h_100ms": 0.100}
 
 
 def _quat_to_mat(q: np.ndarray) -> np.ndarray:
@@ -85,7 +87,9 @@ class Cat01MujocoEnv:
         self._sensing = False
         self.signal_log: list | None = None  # rows of (time, *SIGNALS)
         self.signals = dict.fromkeys(SIGNALS, 0.0)
-        self._vel_hist: deque = deque(maxlen=max(1, round(ACCEL_WINDOW / self.dt)) + 1)
+        self._accel_steps = {k: max(1, round(w / self.dt)) for k, w in ACCEL_WINDOWS.items()}
+        self._vel_hist: deque = deque(maxlen=max(self._accel_steps.values()) + 1)
+        self.oracle = 0.0  # diagnostic "a push is happening" flag, set by the trial runner
         self.spine_peak_tau = 0.0  # N·m, largest |spine torque| since last zeroed by the caller
         self.spine_peak_q = 0.0  # rad, largest |spine angle| likewise
 
@@ -153,6 +157,7 @@ class Cat01MujocoEnv:
             a.reset()
         self._vel_hist.clear()
         self.signals = dict.fromkeys(SIGNALS, 0.0)
+        self.oracle = 0.0
         self.spine_peak_tau = self.spine_peak_q = 0.0
         mujoco.mj_forward(self.model, self.data)
         return self.state()
@@ -171,21 +176,28 @@ class Cat01MujocoEnv:
 
         * ``spine_speed``  largest spine joint speed, rad/s (servo encoder).
         * ``gyro_rp``      roll/pitch rate of the root body, rad/s (IMU gyro, body frame).
-        * ``accel_h``      horizontal acceleration of the root, m/s², averaged over
-                           ``ACCEL_WINDOW`` (velocity change over the window / window;
-                           world frame, so gravity never leaks in as it would on a real IMU).
+        * ``accel_h``      horizontal acceleration of the root, m/s², averaged over 10 ms
+                           (velocity change over the window / window; world frame, so
+                           gravity never leaks in as it would on a real IMU).
+        * ``accel_h_50ms``, ``accel_h_100ms``  the same over 50 and 100 ms: foot-strike
+                           spikes average out, a sustained push does not.
+
+        Also carries ``oracle`` (not a sensor): 1.0 while the trial runner says a push is
+        being applied. Used only by the perfect-detector diagnostic.
         """
         v = self.data.qvel
-        self._vel_hist.append((float(v[0]), float(v[1])))
-        accel = 0.0
-        if len(self._vel_hist) > 1:
-            (x0, y0), (x1, y1) = self._vel_hist[0], self._vel_hist[-1]
-            accel = math.hypot(x1 - x0, y1 - y0) / ((len(self._vel_hist) - 1) * self.dt)
+        hist = self._vel_hist
+        hist.append((float(v[0]), float(v[1])))
         self.signals = {
             "spine_speed": max(abs(float(qd[0])), abs(float(qd[1]))),
             "gyro_rp": math.hypot(float(v[3]), float(v[4])),
-            "accel_h": accel,
+            "oracle": self.oracle,
         }
+        x1, y1 = hist[-1]
+        for key, steps in self._accel_steps.items():
+            back = min(steps, len(hist) - 1)  # shorter window until the history fills
+            x0, y0 = hist[-1 - back]
+            self.signals[key] = math.hypot(x1 - x0, y1 - y0) / (back * self.dt) if back else 0.0
         if self.signal_log is not None:
             self.signal_log.append((float(self.data.time), *(self.signals[k] for k in SIGNALS)))
         return self.signals

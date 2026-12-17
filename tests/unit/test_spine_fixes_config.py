@@ -9,6 +9,7 @@ from cat01.control import actuator
 from cat01.control.spine_actuators import ReflexServo, make_actuator
 from cat01.control.spine_variants import (
     FIXES_CONFIG,
+    REFLEX_CALIBRATION_AMENDED,
     SWEEP_CONFIG,
     load_reflex_calibration,
     load_spine_variants,
@@ -23,7 +24,7 @@ ALL = load_spine_variants()
 
 def test_every_name_in_the_experiment_resolves_through_the_push_lookup():
     assert set(CFG["run_order"]) <= set(_variants())
-    assert len(set(CFG["run_order"])) == len(CFG["run_order"]) == 17
+    assert len(set(CFG["run_order"])) == len(CFG["run_order"]) == 21  # 17 + 4 (amendment 1)
     grouped = [n for names in CFG["groups"].values() for n in names]
     assert sorted(grouped) == sorted(CFG["run_order"])  # every variant in exactly one group
     for items in CFG["comparisons"].values():
@@ -94,27 +95,55 @@ def test_reflex_trigger_comes_from_the_calibration_file(tmp_path):
         make_actuator(missing["reflex_locked"]["actuator"])
 
 
+def test_amended_reflex_reads_the_second_calibration_and_the_oracle_reads_none(tmp_path):
+    first, second = tmp_path / "a.yaml", tmp_path / "b.yaml"
+    first.write_text("signal: accel_h\nthreshold: 21.0\n")
+    second.write_text("signal: accel_h_100ms\nthreshold: 4.0\n")
+    got = load_spine_variants(calibration_path=first, amended_path=second)
+    assert got["reflex_locked"]["actuator"]["signal"] == "accel_h"
+    for name in ("reflex2_locked", "reflex2_active"):
+        a = got[name]["actuator"]
+        assert (a["signal"], a["threshold"]) == ("accel_h_100ms", 4.0)
+        assert a["soft"] == got["reflex_locked"]["actuator"]["soft"]
+        assert a["stiff"] == got["reflex_locked"]["actuator"]["stiff"]
+    for name in ("reflex_oracle_locked", "reflex_oracle_active"):
+        v = got[name]
+        assert v["oracle_trigger"] is True and v["diagnostic"] is True
+        assert (v["actuator"]["signal"], v["actuator"]["threshold"]) == ("oracle", 0.5)
+    only_first = load_spine_variants(calibration_path=first, amended_path=tmp_path / "no.yaml")
+    assert only_first["reflex2_locked"]["actuator"]["threshold"] is None
+    assert set(CFG["reflex_calibration_amendment"]["signals"]) == set(SIGNALS)
+    assert CFG["reflex_calibration_amendment"]["reflex_variants"] == CFG["groups"]["fix3_amended"]
+
+
 def test_every_variant_of_the_experiment_builds_once_calibrated():
-    cal = load_reflex_calibration()
+    cals = {
+        None: load_reflex_calibration(),
+        "amended": load_reflex_calibration(REFLEX_CALIBRATION_AMENDED),
+    }
     for name in CFG["run_order"]:
         v = ALL[name]
         assert v["mode"] in ("rigid", "locked", "active")
         if v["mode"] == "rigid":
             continue
         assert v["armature"] > 0
-        if v["actuator"]["type"] == "reflex" and cal is None:
+        a = v["actuator"]
+        if a["type"] == "reflex" and a["signal"] is None:
+            assert cals[a.get("trigger")] is None
             with pytest.raises(ValueError):  # before scripts/calibrate_reflex.py has run
-                make_actuator(v["actuator"])
+                make_actuator(a)
             continue
-        built = make_actuator(v["actuator"])
-        if isinstance(built, ReflexServo):
-            assert built.signal in SIGNALS and built.threshold == cal["threshold"] > 0
+        built = make_actuator(a)
+        if isinstance(built, ReflexServo) and not v.get("oracle_trigger"):
+            assert built.signal in SIGNALS
+            assert built.threshold == cals[a.get("trigger")]["threshold"] > 0
 
 
 def test_calibration_rule_uses_tuning_seeds_only():
     cal = CFG["reflex_calibration"]
     assert min(cal["seeds"]) >= 1000 and min(cal["report_only"]["extended_seeds"]) >= 1000
-    assert cal["signals"] == list(SIGNALS)
+    assert cal["signals"] == ["spine_speed", "gyro_rp", "accel_h"]  # as pre-registered
+    assert set(cal["signals"]) <= set(SIGNALS)
     assert cal["threshold_factor"] == 1.5
     grid = load_yaml(REPO_ROOT / CFG["reuse_push_grid_from"])
     assert max(range(grid["n_seeds"])) < 1000  # evaluation seeds never overlap
