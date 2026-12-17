@@ -15,6 +15,10 @@ taken from a datasheet are marked as estimates there.
                 The motor is its own small dynamic system (inertia J), so
                 the joint only ever feels the spring.
 * ``PassiveSpring``  no motor: a spring and damper pulling the spine straight.
+* ``ReflexServo``    a servo that is soft in normal use and switches to stiff gains
+                for a fixed hold time when a disturbance signal (joint speed, gyro
+                rate or body acceleration, supplied by the simulator) crosses a
+                threshold. Parameters: ``experiments/spine_fixes/config.yaml``.
 """
 
 from __future__ import annotations
@@ -91,6 +95,74 @@ class PassiveSpring:
         return float(-self.k * q - self.d * qd)  # ignores the target: there is no motor
 
 
+_EPS = 1e-9  # s; the reflex clock is a sum of float time steps
+
+
+@dataclass
+class ReflexServo:
+    """Soft PD servo that stiffens for ``hold`` seconds when it senses a disturbance.
+
+    Call ``sense(signals)`` once per physics step *before* ``torque``. When the chosen
+    signal exceeds ``threshold`` while the servo is idle, that is one **trigger**:
+    stiff gains engage ``delay`` seconds later (detection + communication latency)
+    and stay on for ``hold`` seconds. Every further above-threshold sample while
+    armed or stiff is a re-trigger: it only pushes the release time back to
+    ``now + delay + hold``. The torque limit is the same motor curve in both states.
+    """
+
+    soft_kp: float
+    soft_kd: float
+    stiff_kp: float
+    stiff_kd: float
+    stall: float
+    vmax: float
+    signal: str  # key of the body-signal dict supplied by the simulator
+    threshold: float
+    delay: float = 0.01  # s
+    hold: float = 0.5  # s
+    t: float = field(default=0.0, init=False)  # own clock, advanced by torque()
+    triggers: int = field(default=0, init=False)  # idle -> armed transitions
+    retrigger_samples: int = field(default=0, init=False)  # above-threshold samples while on
+    stiff_time: float = field(default=0.0, init=False)  # s spent on stiff gains
+    last_trigger_t: float | None = field(default=None, init=False)
+    _on_at: float = field(default=float("inf"), init=False)
+    _off_at: float = field(default=float("-inf"), init=False)
+
+    def reset(self) -> None:
+        self.t, self.triggers, self.retrigger_samples, self.stiff_time = 0.0, 0, 0, 0.0
+        self.last_trigger_t = None
+        self._on_at, self._off_at = float("inf"), float("-inf")
+
+    @property
+    def idle(self) -> bool:
+        """Neither waiting out the detection delay nor holding stiff gains."""
+        return self.t >= self._off_at - _EPS
+
+    @property
+    def stiff(self) -> bool:
+        return self._on_at - _EPS <= self.t < self._off_at - _EPS
+
+    def sense(self, signals: dict[str, float]) -> None:
+        if signals[self.signal] <= self.threshold:
+            return
+        if self.idle:
+            self.triggers += 1
+            self.last_trigger_t = self.t
+            self._on_at = self.t + self.delay
+        else:
+            self.retrigger_samples += 1
+        self._off_at = self.t + self.delay + self.hold
+
+    def torque(self, q: float, qd: float, target: float, dt: float) -> float:
+        stiff = self.stiff
+        kp, kd = (self.stiff_kp, self.stiff_kd) if stiff else (self.soft_kp, self.soft_kd)
+        tau = float(dc_motor_torque(q, qd, target, kp, kd, self.stall, self.vmax))
+        if stiff:
+            self.stiff_time += dt
+        self.t += dt
+        return tau
+
+
 def make_actuator(spec: dict):
     kind = spec["type"]
     if kind in ("servo", "qdd"):
@@ -113,4 +185,23 @@ def make_actuator(spec: dict):
         )
     if kind == "passive":
         return PassiveSpring(spec["k"], spec["d"])
+    if kind == "reflex":
+        if spec.get("threshold") is None or spec.get("signal") is None:
+            raise ValueError(
+                "reflex actuator has no calibrated signal/threshold: run "
+                "scripts/calibrate_reflex.py (writes experiments/spine_fixes/"
+                "reflex_calibration.yaml) first"
+            )
+        return ReflexServo(
+            spec["soft"]["kp"],
+            spec["soft"]["kd"],
+            spec["stiff"]["kp"],
+            spec["stiff"]["kd"],
+            spec["stall"],
+            spec["vmax"],
+            spec["signal"],
+            float(spec["threshold"]),
+            spec.get("delay", 0.01),
+            spec.get("hold", 0.5),
+        )
     raise ValueError(f"unknown spine actuator type {kind!r}")

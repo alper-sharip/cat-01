@@ -25,6 +25,11 @@ results/*
 !results/m4_validation/
 !results/m5_m6_locomotion/
 !results/explore_spine_stiffness/
+!results/spine_fixes/
+!results/spine_fixes_stability/
+!results/reflex_calibration/
+# 9 MB of raw trials: the gzip next to it is tracked instead (read_csv falls back to it)
+results/spine_fixes/*/trials.csv
 logs/
 outputs/
 wandb/

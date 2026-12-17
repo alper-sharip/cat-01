@@ -1,0 +1,176 @@
+# Spine fixes: three follow-ups to the spine actuator sweep (MuJoCo, scripted control).
+#
+# PRE-REGISTERED: this file (variants, comparisons, decision rules, calibration rule) was
+# written and committed BEFORE any evaluation run. Evaluation = the Milestone 7 push grid,
+# seeds 0-9 (experiments/disturbance_recovery/config.yaml), 2,160 pushes per variant, paired
+# across variants. Calibration and stability checks use seeds >= 1000 only.
+# Anything decided after seeing evaluation data is labelled post-hoc in the report.
+#
+# "est." = engineering estimate, not a datasheet or measured value.
+reuse_push_grid_from: experiments/disturbance_recovery/config.yaml
+reuse_variants_from: experiments/spine_actuators/config.yaml
+reference_run: results/actuator_sweep/20261216-201239   # fixed-impulse run used by fix 1
+
+# ---------------------------------------------------------------------------------------
+# Fix 1. Mass-normalised pushes.
+# Every push in this experiment is scaled by m_total / m_ref (m_ref = mass of the unmodified
+# model, read before a variant adds motor mass), so every variant receives the same velocity
+# change. The scale is exactly 1.0 for variants without added mass.
+mass_normalised: true
+
+# ---------------------------------------------------------------------------------------
+# New variants. Bus-servo limits as in the sweep: stall 1.5 N·m, vmax 6 rad/s, armature 0.005.
+# Fix 2: damping scaled with stiffness, kd = 0.45 * sqrt(kp / 40) (same damping ratio as kp 40).
+variants:
+  servo_k80:          {label: "Bus servo, kp 80", mode: locked,
+                       actuator: {type: servo, kp: 80, kd: 0.6364, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_k160:         {label: "Bus servo, kp 160", mode: locked,
+                       actuator: {type: servo, kp: 160, kd: 0.9, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_k320:         {label: "Bus servo, kp 320", mode: locked,
+                       actuator: {type: servo, kp: 320, kd: 1.2728, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_k320_active:  {label: "Bus servo, kp 320, active", mode: active,
+                       actuator: {type: servo, kp: 320, kd: 1.2728, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  # DIAGNOSTIC, not a hardware candidate: can a locked joint match the welded body at all?
+  # kp 1000, kd by the same rule, and a torque limit (20 N·m, 100 rad/s) that never binds.
+  near_weld:          {label: "Diagnostic: near-weld joint, kp 1000, 20 N·m (not hardware)", mode: locked,
+                       diagnostic: true,
+                       actuator: {type: servo, kp: 1000, kd: 2.25, stall: 20.0, vmax: 100.0}, armature: 0.005}
+  # DIAGNOSTIC, not hardware: kp 320 with the same never-binding torque limit, to separate
+  # "not stiff enough" from "runs out of torque" (kp 320 reaches 1.5 N·m at 0.27 deg of error).
+  k320_strong:        {label: "Diagnostic: kp 320 with a 20 N·m limit (not hardware)", mode: locked,
+                       diagnostic: true,
+                       actuator: {type: servo, kp: 320, kd: 1.2728, stall: 20.0, vmax: 100.0}, armature: 0.005}
+  # Fix 3: reflex spine. Soft = the M7 bus servo (kp 8); stiff = the kp 320 gains above.
+  # delay 0.01 s (detection + bus latency) and hold 0.5 s are est. The trigger signal and
+  # threshold are NOT set here: they come from experiments/spine_fixes/reflex_calibration.yaml,
+  # written by scripts/calibrate_reflex.py under the rule in `reflex_calibration` below.
+  reflex_locked:      {label: "Reflex servo, kp 8 -> 320 when pushed", mode: locked,
+                       actuator: {type: reflex, soft: {kp: 8, kd: 0.2}, stiff: {kp: 320, kd: 1.2728},
+                                  stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5}, armature: 0.005}
+  reflex_active:      {label: "Reflex servo, kp 8 -> 320 when pushed, active", mode: active,
+                       actuator: {type: reflex, soft: {kp: 8, kd: 0.2}, stiff: {kp: 320, kd: 1.2728},
+                                  stall: 1.5, vmax: 6.0, delay: 0.01, hold: 0.5}, armature: 0.005}
+  # DIAGNOSTIC for a bug found while writing this experiment (before any evaluation run):
+  # the rigid model has no front segment, so the push split in push.py puts 1.8 % of the
+  # force on the last body of the model (the rear-right shank) instead of the trunk. Total
+  # force is unchanged. `rigid` keeps that legacy behaviour so earlier results reproduce;
+  # this row applies the whole push to the trunk to measure how much the bug matters.
+  rigid_trunk_push:   {label: "Diagnostic: rigid body, whole push on the trunk", mode: rigid,
+                       diagnostic: true, push_at_trunk: true}
+
+# Variants run, in this order (names resolve across both configs). 17 x 2,160 pushes.
+run_order: [rigid, servo_locked, servo_stiff, servo_active, xm430_no_mass,
+            xm430, xm430_active, servo_plus_mass,
+            servo_k80, servo_k160, servo_k320, servo_k320_active, near_weld, k320_strong,
+            reflex_locked, reflex_active, rigid_trunk_push]
+
+groups:
+  fix1_reproduce: [rigid, servo_locked, servo_stiff, servo_active, xm430_no_mass]   # no added mass
+  fix1_mass:      [xm430, xm430_active, servo_plus_mass]                            # +50 g of motors
+  fix2_stiffness: [servo_k80, servo_k160, servo_k320, servo_k320_active, near_weld, k320_strong]
+  fix3_reflex:    [reflex_locked, reflex_active]
+  diagnostics:    [rigid_trunk_push]
+
+# ---------------------------------------------------------------------------------------
+# Pre-registered paired comparisons: survival of `a` minus survival of `b` on identical pushes
+# (percentage points), 95 % paired bootstrap CI (1,000 resamples, as in the sweep report).
+# No correction for multiple comparisons; all of them are reported.
+comparisons:
+  fix1_mass:
+    - {a: xm430, b: rigid}                    # was +0.2 pp with fixed impulses
+    - {a: xm430, b: xm430_no_mass}            # what +50 g is still worth once pushes are scaled
+    - {a: xm430_active, b: rigid}             # was +0.6 pp
+    - {a: servo_plus_mass, b: servo_locked}   # was +2.5 pp
+    - {a: servo_plus_mass, b: rigid}          # was -0.6 pp
+  fix2_stiffness:
+    - {a: servo_k80, b: rigid}
+    - {a: servo_k160, b: rigid}
+    - {a: servo_k320, b: rigid}
+    - {a: near_weld, b: rigid}
+    - {a: servo_k320, b: servo_stiff}         # kp 320 vs kp 40
+    - {a: near_weld, b: servo_k320}
+    - {a: k320_strong, b: servo_k320}         # is 1.5 N·m the limit, rather than the gain?
+    - {a: k320_strong, b: rigid}
+    - {a: servo_k320_active, b: servo_k320}   # does the active law still add anything when stiff?
+    - {a: servo_k320_active, b: rigid}
+  fix3_reflex:
+    - {a: reflex_locked, b: servo_locked}     # reflex vs always soft (kp 8)
+    - {a: reflex_locked, b: servo_k320}       # reflex vs always stiff
+    - {a: reflex_locked, b: rigid}
+    - {a: reflex_active, b: servo_active}
+    - {a: reflex_active, b: servo_k320_active}
+  diagnostics:
+    - {a: rigid_trunk_push, b: rigid}
+
+decision_rules:
+  fix1_reproduction: >
+    With mass normalisation on, every trial of the five fix1_reproduce variants (10,800 trials)
+    must equal the matching row of reference_run in `fell` and `max_displacement` (exact string
+    equality of the stored values). Any mismatch means the flag changed behaviour it must not
+    change: stop and report, do not interpret the rest.
+  fix1_mass: >
+    Report where xm430, xm430_active and servo_plus_mass land versus rigid and versus their
+    no-mass twin. Mass "no longer helps" if the CI of (xm430 - xm430_no_mass) and of
+    (servo_plus_mass - servo_locked) both include 0.
+  fix2_stiffness: >
+    The gap to rigid is "closed" at a stiffness if the 95 % paired CI of (variant - rigid)
+    includes 0 or lies above it. Report the smallest hardware kp (80, 160, 320) at which it
+    closes. If none closes: if near_weld closes, the answer is "above kp 320 and/or above
+    1.5 N·m"; if near_weld does not close either, say plainly that stiffness alone does not
+    close the gap in this model.
+  fix3_reflex: >
+    The reflex spine counts as a working fix only if ALL hold: (i) reflex_locked - servo_locked
+    has a CI above 0; (ii) reflex_locked - servo_k320 has a CI that includes 0 or lies above it;
+    (iii) no falls and zero false triggers in the walking/turning check. reflex_locked - rigid
+    and both reflex_active comparisons are reported as they come out.
+  walking_side_effects: >
+    Walking/turning check: 3 commands x seeds 0-2 x 8 s, no pushes (too few runs for CIs; read
+    as a screen, not a measurement). A variant is flagged if any run falls, or versus the kp 8
+    bus servo in the same mode (servo_locked or servo_active): trot tilt RMS more than 0.5 deg
+    higher, cost of transport more than 5 % higher, or turn rate more than 0.05 rad/s further
+    from the 0.8 rad/s command.
+
+# ---------------------------------------------------------------------------------------
+# Stability pre-check (before any full run; seed 1000): each new variant must stand 3 s and
+# trot 5 s at 0.15 m/s without falling or non-finite state at dt 0.002 s, with a discrete
+# explicit-PD spectral radius < 1 using the armature alone as inertia (worst case), and must
+# give the same no-fall outcome at dt 0.001 s. Results: results/spine_fixes_stability/<run>/.
+stability_check: {seed: 1000, stand_s: 3.0, trot_s: 5.0, trot_vx: 0.15, timesteps: [0.002, 0.001]}
+
+# ---------------------------------------------------------------------------------------
+# Reflex calibration rule (scripts/calibrate_reflex.py; tuning seeds only; written before it ran).
+reflex_calibration:
+  signals: [spine_speed, gyro_rp, accel_h]   # tie-break order: cheapest sensor first
+  # spine_speed: largest spine joint speed (rad/s). gyro_rp: roll/pitch rate of the root body
+  # (rad/s). accel_h: horizontal acceleration of the root averaged over 10 ms (m/s²).
+  seeds: [1000, 1001, 1002, 1003, 1004, 1005]
+  undisturbed:
+    # 1 s of standing after spawn is excluded (the 2 cm spawn drop is not normal operation),
+    # then 8 s of each command; the largest value of each signal over all runs is recorded.
+    settle_excluded_s: 1.0
+    duration_s: 8.0
+    commands:
+      - {label: "stand", vx: 0.0, yaw_rate: 0.0}
+      - {label: "trot 0.15 m/s", vx: 0.15, yaw_rate: 0.0}
+      - {label: "trot 0.25 m/s", vx: 0.25, yaw_rate: 0.0}
+      - {label: "turn 0.8 rad/s", vx: 0.0, yaw_rate: 0.8}
+      - {label: "trot 0.15 + turn 0.5", vx: 0.15, yaw_rate: 0.5}
+    # soft and stiff gains, locked and active: the reflex spine can be in either state
+    spines: [servo_locked, servo_active, servo_k320, servo_k320_active]
+  pushes:
+    # the Milestone 7 tuning grid (experiments/disturbance_recovery/config.yaml -> tuning):
+    # 2 states x 4 directions x impulses {1.5, 2.1, 3.0} N·s x 0.1 s x 6 seeds = 144 pushes,
+    # on the soft spine in both modes (what the reflex spine is before it triggers) = 288.
+    spines: [servo_locked, servo_active]
+    window_after_push_end_s: 0.1   # a push counts as detected only inside [start, end + 0.1 s]
+  threshold_factor: 1.5            # threshold = 1.5 x largest undisturbed value of the signal
+  selection: >
+    For each signal: separation = (10th percentile over the 288 tuning pushes of the signal's
+    peak inside the detection window) / (largest undisturbed value). Choose the signal with the
+    largest separation; exact ties go to the earlier signal in `signals`. The threshold is
+    1.5 x that signal's largest undisturbed value, rounded to 4 significant figures.
+  report_only:
+    # Not used for the choice. Detection by impulse on the full evaluation impulse/duration
+    # grid but with tuning seeds, and a check of the real ReflexServo with the chosen threshold:
+    # false triggers in the undisturbed runs, fraction of pushes detected.
+    extended_seeds: [1000, 1001]

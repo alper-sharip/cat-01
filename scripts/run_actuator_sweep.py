@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import itertools
 import json
 import math
@@ -38,7 +39,7 @@ MODE_MARK = {"rigid": "o", "locked": "s", "active": "^"}
 CONDITION = {"rigid": "rigid", "locked": "locked", "active": "active"}
 
 
-def push_specs(name: str, v: dict, grid: dict) -> list[TrialSpec]:
+def push_specs(name: str, v: dict, grid: dict, mass_normalised: bool = False) -> list[TrialSpec]:
     loc = load_yaml(LOC)
     g = ActiveSpineGains.from_config()
     return [
@@ -55,6 +56,8 @@ def push_specs(name: str, v: dict, grid: dict) -> list[TrialSpec]:
             k_turn=g.k_turn,
             observe=grid["observe"],
             spine_variant=None if v["mode"] == "rigid" else name,
+            mass_normalised=mass_normalised,
+            push_at_trunk=bool(v.get("push_at_trunk", False)),
         )
         for st, d, j, dur, seed in itertools.product(
             grid["states"],
@@ -82,6 +85,8 @@ def locomotion_check(name: str, v: dict, seeds=range(3), secs=8.0) -> list[dict]
             s, T = env.reset(), env.control_dt
             for _ in range(50):
                 s = env.step(ctl.compute(s, Command(), T))
+            reflex = env.spine_actuators[0] if env._sensing else None
+            trig0, stiff0 = (reflex.triggers, reflex.stiff_time) if reflex else (0, 0.0)
             last, path, energy, spine_e, tilts, yaws = (
                 env.com()[:2].copy(),
                 0.0,
@@ -118,6 +123,9 @@ def locomotion_check(name: str, v: dict, seeds=range(3), secs=8.0) -> list[dict]
                     if cmd.vx and path > 0.05
                     else float("nan"),
                     spine_energy_J=spine_e,
+                    # reflex spine only: triggers with no push are false triggers
+                    spine_triggers=(reflex.triggers - trig0) if reflex else 0,
+                    spine_stiff_s=(reflex.stiff_time - stiff0) if reflex else 0.0,
                 )
             )
     return rows
@@ -125,40 +133,42 @@ def locomotion_check(name: str, v: dict, seeds=range(3), secs=8.0) -> list[dict]
 
 def write_csv(path: Path, rows: list[dict], append: bool = False) -> None:
     exists = path.exists() and append
+    fields = list(rows[0])
+    if exists:  # keep the columns the file already has (older runs have fewer)
+        with open(path, newline="") as fh:
+            fields = next(csv.reader(fh))
     with open(path, "a" if append else "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore", restval="")
         if not exists:
             w.writeheader()
         w.writerows(rows)
 
 
-def analyze(run: Path) -> None:
-    import matplotlib
+def read_csv(path: Path) -> list[dict]:
+    """Rows of a CSV; falls back to ``<name>.gz`` (how large raw trial files are committed)."""
+    gz = path.with_name(path.name + ".gz")
+    if not path.exists() and gz.exists():
+        with gzip.open(gz, "rt", newline="") as fh:
+            return list(csv.DictReader(fh))
+    with open(path) as fh:
+        return list(csv.DictReader(fh))
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
-    cfg = load_yaml(SWEEP)
-    sweep = {**cfg["variants"], **cfg.get("ablation_variants", {})}
-    with open(run / "trials.csv") as fh:
-        rows = list(csv.DictReader(fh))
-    with open(run / "locomotion.csv") as fh:
-        loco = list(csv.DictReader(fh))
+def paired(rows: list[dict], a: str, b: str, **f) -> tuple[float, float, float, int]:
+    """Survival of variant ``a`` minus ``b`` on matched pushes: (diff, lo, hi, n)."""
+    sub = [
+        r for r in rows if r["variant"] in (a, b) and all(str(r[k]) == str(v) for k, v in f.items())
+    ]
+    for r in sub:
+        r["condition"] = r["variant"]  # the pairing helper keys on 'condition'
+    return pa.paired_success_difference(sub, a, b, n_boot=1000)
+
+
+def summarise(rows: list[dict], loco: list[dict], sweep: dict) -> list[dict]:
+    """One row per variant present in ``rows``: survival, paired differences, locomotion."""
     names = [n for n in sweep if any(r["variant"] == n for r in rows)]
     by = {n: [r for r in rows if r["variant"] == n] for n in names}
-
-    # paired survival differences vs rigid and vs the M7 locked servo
-    def paired(a, b, **f):
-        sub = [
-            r
-            for r in rows
-            if r["variant"] in (a, b) and all(str(r[k]) == str(v) for k, v in f.items())
-        ]
-        for r in sub:
-            r["condition"] = r["variant"]  # the pairing helper keys on 'condition'
-        return pa.paired_success_difference(sub, a, b, n_boot=1000)
-
-    summary, table = {}, []
+    table = []
     for n in names:
         surv = [r["fell"] == "False" for r in by[n]]
         k = sum(surv)
@@ -174,35 +184,112 @@ def analyze(run: Path) -> None:
             if r["state"] == "stand" and r["direction"] in ("forward", "backward")
         ]
         tr = [r["fell"] == "False" for r in by[n] if r["state"] == "trot"]
-        vr = paired(n, "rigid") if n != "rigid" else (0.0, 0.0, 0.0, 0)
-        vs = paired(n, "servo_locked") if n != "servo_locked" else (0.0, 0.0, 0.0, 0)
+        vr = paired(rows, n, "rigid") if n != "rigid" else (0.0, 0.0, 0.0, 0)
+        vs = paired(rows, n, "servo_locked") if n != "servo_locked" else (0.0, 0.0, 0.0, 0)
         lm = [r for r in loco if r["variant"] == n]
 
         def lmean(cmd, key, lm=lm):
             v = [float(r[key]) for r in lm if r["command"] == cmd and np.isfinite(float(r[key]))]
             return float(np.mean(v)) if v else float("nan")
 
-        row = dict(
-            variant=n,
-            label=sweep[n]["label"],
-            mode=sweep[n]["mode"],
-            n=len(surv),
-            survival=k / len(surv),
-            ci=(lo, hi),
-            stand_lateral=np.mean(lat),
-            stand_foreaft=np.mean(fa),
-            trot=np.mean(tr),
-            vs_rigid=vr,
-            vs_servo=vs,
-            loco_falls=sum(r["fell"] == "True" for r in lm),
-            trot_tilt=lmean("trot 0.25 m/s", "tilt_rms_deg"),
-            trot_cot=lmean("trot 0.25 m/s", "cost_of_transport"),
-            turn_rate=lmean("turn 0.8 rad/s", "yaw_rate"),
-            turn_tilt=lmean("turn 0.8 rad/s", "tilt_rms_deg"),
-            spine_energy=lmean("trot 0.25 m/s", "spine_energy_J"),
+        table.append(
+            dict(
+                variant=n,
+                label=sweep[n]["label"],
+                mode=sweep[n]["mode"],
+                n=len(surv),
+                survival=k / len(surv),
+                ci=(lo, hi),
+                stand_lateral=np.mean(lat),
+                stand_foreaft=np.mean(fa),
+                trot=np.mean(tr),
+                vs_rigid=vr,
+                vs_servo=vs,
+                loco_falls=sum(r["fell"] == "True" for r in lm),
+                trot_tilt=lmean("trot 0.25 m/s", "tilt_rms_deg"),
+                trot_cot=lmean("trot 0.25 m/s", "cost_of_transport"),
+                turn_rate=lmean("turn 0.8 rad/s", "yaw_rate"),
+                turn_tilt=lmean("turn 0.8 rad/s", "tilt_rms_deg"),
+                spine_energy=lmean("trot 0.25 m/s", "spine_energy_J"),
+            )
         )
-        table.append(row)
-        summary[n] = row
+    return table
+
+
+def pct(x: float) -> str:
+    return f"{x * 100:.1f} %"
+
+
+def pp(t: tuple) -> str:
+    """Paired difference in percentage points with its CI."""
+    return f"{t[0] * 100:+.1f} [{t[1] * 100:+.1f}, {t[2] * 100:+.1f}]"
+
+
+def survival_table(table: list[dict]) -> list[str]:
+    lines = [
+        "| Spine hardware | Mode | Survival [95 % CI] | vs rigid (pp) | vs bus servo kp 8 (pp) "
+        "| Stand sideways | Stand front/back | Trotting |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in sorted(table, key=lambda r: -r["survival"]):
+        lines.append(
+            f"| {r['label']} | {r['mode']} | {pct(r['survival'])} [{r['ci'][0] * 100:.1f}, "
+            f"{r['ci'][1] * 100:.1f}] | {pp(r['vs_rigid']) if r['variant'] != 'rigid' else '—'} | "
+            f"{pp(r['vs_servo']) if r['variant'] != 'servo_locked' else '—'} | "
+            f"{pct(r['stand_lateral'])} | {pct(r['stand_foreaft'])} | {pct(r['trot'])} |"
+        )
+    return lines
+
+
+def locomotion_table(table: list[dict]) -> list[str]:
+    lines = [
+        "| Spine hardware | Mode | Falls | Trot 0.25 m/s tilt RMS | Cost of transport "
+        "| Turn rate (cmd 0.8) | Turning tilt RMS | Spine energy, trot (J) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in table:
+        lines.append(
+            f"| {r['label']} | {r['mode']} | {r['loco_falls']}/9 | {r['trot_tilt']:.2f}° | "
+            f"{r['trot_cot']:.2f} | {r['turn_rate']:.2f} rad/s | {r['turn_tilt']:.2f}° | "
+            f"{r['spine_energy']:.2f} |"
+        )
+    return lines
+
+
+def run_variants(
+    run: Path,
+    sweep: dict,
+    grid: dict,
+    processes: int,
+    mass_normalised: bool = False,
+    append: bool = False,
+) -> None:
+    """Push grid + locomotion check for each variant, appended to the run's CSVs."""
+    for i, (name, v) in enumerate(sweep.items()):
+        t0 = time.time()
+        specs = push_specs(name, v, grid, mass_normalised)
+        rows = [{"variant": name, **r} for r in run_trials(specs, processes)]
+        write_csv(run / "trials.csv", rows, append=append or i > 0)
+        write_csv(run / "locomotion.csv", locomotion_check(name, v), append=append or i > 0)
+        surv = np.mean([not r["fell"] for r in rows])
+        print(
+            f"[{i + 1}/{len(sweep)}] {name:<20} survival {surv:.3f}  ({time.time() - t0:.0f} s)",
+            flush=True,
+        )
+
+
+def analyze(run: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cfg = load_yaml(SWEEP)
+    sweep = {**cfg["variants"], **cfg.get("ablation_variants", {})}
+    rows, loco = read_csv(run / "trials.csv"), read_csv(run / "locomotion.csv")
+    table = summarise(rows, loco, sweep)
+    names = [r["variant"] for r in table]
+    summary = {r["variant"]: r for r in table}
 
     # ---- figure: survival difference vs rigid, paired 95 % CI -----------------
     fig, ax = plt.subplots(figsize=(10, 0.48 * len(names) + 1.4))
@@ -267,8 +354,6 @@ def analyze(run: Path) -> None:
     fig.savefig(REPO_ROOT / "results" / "figures" / "actuator_sweep_survival.png", dpi=150)
     plt.close(fig)
 
-    pct = lambda x: f"{x * 100:.1f} %"  # noqa: E731
-    pp = lambda t: f"{t[0] * 100:+.1f} [{t[1] * 100:+.1f}, {t[2] * 100:+.1f}]"  # noqa: E731
     lines = [
         "# Spine actuator sweep (MuJoCo, scripted control)",
         "",
@@ -288,31 +373,12 @@ def analyze(run: Path) -> None:
         "",
         "## Push survival",
         "",
-        "| Spine hardware | Mode | Survival [95 % CI] | vs rigid (pp) | vs bus servo kp 8 (pp) "
-        "| Stand sideways | Stand front/back | Trotting |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
-    for r in sorted(table, key=lambda r: -r["survival"]):
-        lines.append(
-            f"| {r['label']} | {r['mode']} | {pct(r['survival'])} [{r['ci'][0] * 100:.1f}, "
-            f"{r['ci'][1] * 100:.1f}] | {pp(r['vs_rigid']) if r['variant'] != 'rigid' else '—'} | "
-            f"{pp(r['vs_servo']) if r['variant'] != 'servo_locked' else '—'} | "
-            f"{pct(r['stand_lateral'])} | {pct(r['stand_foreaft'])} | {pct(r['trot'])} |"
-        )
-    lines += [
+        *survival_table(table),
         "",
         "## Walking and turning (3 seeds × 8 s each; no pushes)",
         "",
-        "| Spine hardware | Mode | Falls | Trot 0.25 m/s tilt RMS | Cost of transport "
-        "| Turn rate (cmd 0.8) | Turning tilt RMS | Spine energy, trot (J) |",
-        "|---|---|---|---|---|---|---|---|",
+        *locomotion_table(table),
     ]
-    for r in table:
-        lines.append(
-            f"| {r['label']} | {r['mode']} | {r['loco_falls']}/9 | {r['trot_tilt']:.2f}° | "
-            f"{r['trot_cot']:.2f} | {r['turn_rate']:.2f} rad/s | {r['turn_tilt']:.2f}° | "
-            f"{r['spine_energy']:.2f} |"
-        )
     (REPO_ROOT / "results" / "reports" / "actuator_sweep.md").write_text("\n".join(lines) + "\n")
     (run / "summary.json").write_text(json.dumps(summary, indent=2, default=float) + "\n")
     print("\n".join(lines))
@@ -338,14 +404,7 @@ def main() -> int:
         start_run(
             "actuator_sweep_ablation", 0, {"sweep": SWEEP, "push_grid": PUSH}, run / "ablation"
         )
-        for name, v in sweep.items():
-            rows = [
-                {"variant": name, **r}
-                for r in run_trials(push_specs(name, v, grid), args.processes)
-            ]
-            write_csv(run / "trials.csv", rows, append=True)
-            write_csv(run / "locomotion.csv", locomotion_check(name, v), append=True)
-            print(f"{name:<20} survival {np.mean([not r['fell'] for r in rows]):.3f}", flush=True)
+        run_variants(run, sweep, grid, args.processes, append=True)
         analyze(run)
         return 0
     sweep = load_yaml(SWEEP)["variants"]
@@ -361,18 +420,7 @@ def main() -> int:
         },
         run,
     )
-    for i, (name, v) in enumerate(sweep.items()):
-        t0 = time.time()
-        rows = [
-            {"variant": name, **r} for r in run_trials(push_specs(name, v, grid), args.processes)
-        ]
-        write_csv(run / "trials.csv", rows, append=i > 0)
-        write_csv(run / "locomotion.csv", locomotion_check(name, v), append=i > 0)
-        surv = np.mean([not r["fell"] for r in rows])
-        print(
-            f"[{i + 1}/{len(sweep)}] {name:<20} survival {surv:.3f}  ({time.time() - t0:.0f} s)",
-            flush=True,
-        )
+    run_variants(run, sweep, grid, args.processes)
     analyze(run)
     return 0
 

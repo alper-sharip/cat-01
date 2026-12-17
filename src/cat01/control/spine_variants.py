@@ -1,0 +1,57 @@
+"""One namespace for every spine hardware variant used in the experiments.
+
+Variants are defined in two pre-registered configs:
+
+* ``experiments/spine_actuators/config.yaml`` — the actuator sweep (``variants`` and the
+  post-hoc ``ablation_variants``);
+* ``experiments/spine_fixes/config.yaml`` — the spine-fixes experiment (``variants``).
+
+Reflex variants take their trigger signal and threshold from
+``experiments/spine_fixes/reflex_calibration.yaml``, which is *written by*
+``scripts/calibrate_reflex.py`` from tuning seeds only. Until that file exists a reflex
+variant resolves with ``signal``/``threshold`` set to ``None`` and cannot be built.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+from cat01.config import REPO_ROOT, load_yaml
+
+SWEEP_CONFIG = REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml"
+FIXES_CONFIG = REPO_ROOT / "experiments" / "spine_fixes" / "config.yaml"
+REFLEX_CALIBRATION = REPO_ROOT / "experiments" / "spine_fixes" / "reflex_calibration.yaml"
+
+
+def load_reflex_calibration(path: Path = REFLEX_CALIBRATION) -> dict | None:
+    """``{signal, threshold, ...}`` from the calibration script, or None if not run yet."""
+    return load_yaml(path) if path.exists() else None
+
+
+def resolve_variant(variant: dict, calibration: dict | None) -> dict:
+    """Copy of ``variant`` with a reflex actuator's signal/threshold filled from calibration."""
+    v = copy.deepcopy(variant)
+    act = v.get("actuator", {})
+    if act.get("type") == "reflex":
+        for key in ("signal", "threshold"):
+            if act.get(key) is None:
+                act[key] = calibration[key] if calibration else None
+    return v
+
+
+def load_spine_variants(
+    sweep_config: Path = SWEEP_CONFIG,
+    fixes_config: Path = FIXES_CONFIG,
+    calibration_path: Path = REFLEX_CALIBRATION,
+) -> dict[str, dict]:
+    """Every named variant from both configs. Names must be unique across them."""
+    sweep = load_yaml(sweep_config)
+    out = {**sweep["variants"], **sweep.get("ablation_variants", {})}
+    if fixes_config.exists():
+        calibration = load_reflex_calibration(calibration_path)
+        for name, v in load_yaml(fixes_config)["variants"].items():
+            if name in out:
+                raise ValueError(f"spine variant {name!r} is defined in both configs")
+            out[name] = resolve_variant(v, calibration)
+    return out

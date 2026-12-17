@@ -3,7 +3,13 @@ import pytest
 
 from cat01.config import REPO_ROOT, load_yaml
 from cat01.control import actuator
-from cat01.control.spine_actuators import PassiveSpring, PDServo, SeriesElastic, make_actuator
+from cat01.control.spine_actuators import (
+    PassiveSpring,
+    PDServo,
+    ReflexServo,
+    SeriesElastic,
+    make_actuator,
+)
 
 CFG = load_yaml(REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml")
 
@@ -65,3 +71,109 @@ def test_every_variant_builds_and_is_explicit_pd_stable():
         if a["type"] in ("servo", "qdd"):
             rho = actuator.spectral_radius(a["kp"], a["kd"], spine_inertia + v["armature"], 0.002)
             assert rho < 1.0, name
+
+
+# ---------------------------------------------------------------- ReflexServo
+DT = 0.002
+
+
+def _reflex(**kw):
+    args = dict(
+        soft_kp=8,
+        soft_kd=0.2,
+        stiff_kp=320,
+        stiff_kd=1.2728,
+        stall=1.5,
+        vmax=6.0,
+        signal="gyro_rp",
+        threshold=2.0,
+        delay=0.01,
+        hold=0.5,
+    )
+    return ReflexServo(**{**args, **kw})
+
+
+def _run_reflex(r, signal_at_step, steps):
+    """Feed one signal value per physics step; return the steps on which it was stiff."""
+    stiff = []
+    for k in range(steps):
+        r.sense({"gyro_rp": signal_at_step.get(k, 0.0), "other": 99.0})
+        if r.stiff:
+            stiff.append(k)
+        r.torque(0.001, 0.0, 0.0, DT)
+    return stiff
+
+
+def test_reflex_is_the_soft_servo_until_triggered_and_the_stiff_one_after():
+    r = _reflex()
+    q, qd = 0.002, 0.1  # small enough that neither gain set reaches the torque limit
+    soft = float(actuator.dc_motor_torque(q, qd, 0.0, 8, 0.2, 1.5, 6.0))
+    stiff = float(actuator.dc_motor_torque(q, qd, 0.0, 320, 1.2728, 1.5, 6.0))
+    assert soft != pytest.approx(stiff)
+    r.sense({"gyro_rp": 1.9})
+    assert r.torque(q, qd, 0.0, DT) == pytest.approx(soft)
+    r.sense({"gyro_rp": 2.1})  # trigger; stiff gains arrive after the 10 ms delay
+    for _ in range(5):
+        assert r.torque(q, qd, 0.0, DT) == pytest.approx(soft)
+        r.sense({"gyro_rp": 0.0})
+    assert r.torque(q, qd, 0.0, DT) == pytest.approx(stiff)
+    assert r.triggers == 1
+
+
+def test_reflex_delay_and_hold_are_exact_in_physics_steps():
+    r = _reflex()
+    stiff = _run_reflex(r, {10: 5.0}, 400)
+    # trigger on step 10 -> stiff 5 steps (0.01 s) later, for 250 steps (0.5 s)
+    assert stiff == list(range(15, 265))
+    assert r.triggers == 1 and r.retrigger_samples == 0
+    assert r.stiff_time == pytest.approx(0.5)
+    assert r.idle
+
+
+def test_reflex_signal_at_the_threshold_does_not_trigger():
+    r = _reflex()
+    assert _run_reflex(r, {3: 2.0}, 50) == []  # strictly greater than the threshold
+    assert r.triggers == 0
+
+
+def test_reflex_retrigger_extends_the_hold_without_counting_a_new_trigger():
+    r = _reflex()
+    stiff = _run_reflex(r, {10: 5.0, 100: 5.0, 101: 5.0}, 500)
+    # release moves to (last above-threshold step 101) + delay 5 + hold 250
+    assert stiff == list(range(15, 356))
+    assert r.triggers == 1 and r.retrigger_samples == 2
+
+
+def test_reflex_counts_a_second_trigger_after_release_and_reset_clears_everything():
+    r = _reflex()
+    stiff = _run_reflex(r, {10: 5.0, 300: 5.0}, 600)
+    assert stiff == list(range(15, 265)) + list(range(305, 555))
+    assert r.triggers == 2
+    r.reset()
+    assert (r.triggers, r.retrigger_samples, r.stiff_time, r.t) == (0, 0, 0.0, 0.0)
+    assert r.idle and not r.stiff and r.last_trigger_t is None
+
+
+def test_reflex_torque_never_exceeds_the_motor_limit_when_it_switches():
+    r = _reflex()
+    r.sense({"gyro_rp": 9.0})
+    taus = [r.torque(0.2, 0.0, 0.0, DT) for _ in range(20)]  # 0.2 rad error
+    assert max(abs(t) for t in taus) <= 1.5 + 1e-12
+    assert taus[0] == pytest.approx(-1.5)  # soft: 8 * 0.2 = 1.6 already clips at stall
+
+
+def test_make_actuator_builds_a_reflex_and_refuses_an_uncalibrated_one():
+    spec = dict(
+        type="reflex",
+        soft=dict(kp=8, kd=0.2),
+        stiff=dict(kp=320, kd=1.2728),
+        stall=1.5,
+        vmax=6.0,
+        delay=0.01,
+        hold=0.5,
+    )
+    with pytest.raises(ValueError, match="calibrate_reflex"):
+        make_actuator({**spec, "signal": None, "threshold": None})
+    r = make_actuator({**spec, "signal": "spine_speed", "threshold": 3.0})
+    assert isinstance(r, ReflexServo)
+    assert (r.soft_kp, r.stiff_kp, r.signal, r.threshold) == (8, 320, "spine_speed", 3.0)

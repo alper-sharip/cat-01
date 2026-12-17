@@ -10,6 +10,11 @@ whole-robot centre of mass and does not favour either spine condition.
 Randomised per seed (identically across conditions, so conditions are
 compared on the *same* disturbances): ground friction, push delay, and a
 small jitter on push direction.
+
+``TrialSpec.mass_normalised`` scales the force by (robot mass / mass of the
+unmodified model), so a variant that carries extra motor mass receives the same
+*velocity change* as every other variant instead of the same impulse. The scale
+is exactly 1.0 for variants without added mass.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ import numpy as np
 
 from cat01.config import REPO_ROOT, load_yaml
 from cat01.control.controller import ScriptedController
+from cat01.control.spine_variants import load_spine_variants
 from cat01.locomotion.gait import Command
 from cat01.mujoco_sim.env import Cat01MujocoEnv
 from cat01.spine.controllers import ActiveSpineGains
@@ -44,9 +50,14 @@ class TrialSpec:
     k_turn: float = 0.3
     spine_kp: float | None = None  # override spine PD gains (exploratory stiffness study)
     spine_kd: float | None = None
-    spine_variant: str | None = None  # key in experiments/spine_actuators/config.yaml
+    spine_variant: str | None = None  # name known to cat01.control.spine_variants
     settle: float = 1.5
     observe: float = 3.0
+    mass_normalised: bool = False  # scale the push by m_total / m_ref (same velocity change)
+    # Rigid model only (diagnostic). The rigid model has no front segment, so the legacy
+    # split puts 1.8 % of the force on the last body in the model (a rear shank) instead
+    # of the trunk. True applies the whole push to the trunk. See docs/experiments.md.
+    push_at_trunk: bool = False
 
 
 @dataclass
@@ -61,6 +72,16 @@ class TrialResult:
     energy: float  # J, mechanical energy sum |tau*qd| dt over the trial window
     friction: float
     delay: float
+    push_scale: float = 1.0  # force multiplier applied by mass normalisation
+    max_spine_torque: float = 0.0  # N·m, from push start
+    max_spine_deflection_deg: float = 0.0  # largest |spine angle| from push start
+    # Reflex spine only (zero / None otherwise). "pre" = between 1.0 s and the push,
+    # i.e. false triggers during undisturbed standing or trotting.
+    spine_triggers_pre: int = 0
+    spine_triggers_post: int = 0
+    spine_stiff_at_push: bool = False  # already armed or stiff when the push began
+    spine_trigger_latency: float | None = None  # s, push start -> stiff gains engaged
+    spine_stiff_time: float = 0.0  # s on stiff gains from push start
 
 
 RECOVERY_TILT = math.radians(8.0)
@@ -79,20 +100,34 @@ _VARIANTS: dict | None = None
 def _variants() -> dict:
     global _VARIANTS
     if _VARIANTS is None:
-        cfg = load_yaml(REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml")
-        _VARIANTS = {**cfg["variants"], **cfg.get("ablation_variants", {})}
+        _VARIANTS = load_spine_variants()
     return _VARIANTS
 
 
-def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
+def push_force_scale(m_total: float, m_ref: float, mass_normalised: bool) -> float:
+    """Multiplier on the push force. ``m_ref`` is the mass of the unmodified model."""
+    return m_total / m_ref if mass_normalised else 1.0
+
+
+PRE_PUSH_MARK = 1.0  # s; reflex triggers before this are the spawn drop, not false triggers
+
+
+def run_trial(
+    t: TrialSpec, locomotion_cfg: dict | None = None, trace: dict | None = None
+) -> TrialResult:
+    """Run one push trial. Pass ``trace={}`` to also get the body-signal log back
+    (``trace["log"]``: rows of time + ``env.SIGNALS``; ``trace["t_push"]``, ``trace["t_end"]``)."""
     rng = np.random.default_rng(t.seed)
     friction = float(rng.uniform(0.6, 1.0))
     delay_steps = int(rng.integers(0, 21))  # 0-0.4 s = one trot cycle at 50 Hz
     jitter = math.radians(float(rng.uniform(-10.0, 10.0)))
 
     env = Cat01MujocoEnv(t.condition)
+    m_ref = float(env.model.body_subtreemass[env._root])  # before any variant adds mass
     if t.spine_variant is not None:
         env.use_spine_variant(_variants()[t.spine_variant])
+    if trace is not None:
+        env.signal_log = []
     if t.spine_kp is not None:
         env.kp[:2] = t.spine_kp
     if t.spine_kd is not None:
@@ -114,7 +149,11 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     T = env.control_dt
     s = env.reset()
 
-    for _ in range(int(round(t.settle / T)) + delay_steps):
+    reflex = env.spine_actuators[0] if env._sensing else None
+    mark_step, triggers_at_mark = int(round(PRE_PUSH_MARK / T)), 0
+    for k in range(int(round(t.settle / T)) + delay_steps):
+        if k == mark_step and reflex is not None:
+            triggers_at_mark = reflex.triggers
         s = env.step(ctl.compute(s, cmd, T))
     if env.fallen(s):  # should never happen: falling before the push is a setup bug
         raise RuntimeError(f"robot fell before the push: {t}")
@@ -126,6 +165,15 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     force = t.impulse / t.duration * np.array([math.cos(a), math.sin(a), 0.0])
     m_front = env.model.body_subtreemass[env._front]
     m_total = env.model.body_subtreemass[env._root]
+    scale = push_force_scale(float(m_total), m_ref, t.mass_normalised)
+    if t.mass_normalised:
+        force = force * scale
+    trunk_only = t.push_at_trunk and env._front < 0
+    triggers_at_push = reflex.triggers if reflex is not None else 0
+    stiff_at_push = (not reflex.idle) if reflex is not None else False
+    stiff_time_at_push = reflex.stiff_time if reflex is not None else 0.0
+    latency = None
+    env.spine_peak_tau = env.spine_peak_q = 0.0
     v_cmd_world = np.array([math.cos(heading), math.sin(heading)]) * cmd.vx
 
     def deviation() -> float:
@@ -139,8 +187,11 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     for k in range(total_steps):
         if k < push_steps:
             env.data.xfrc_applied[:] = 0.0
-            env.data.xfrc_applied[env._front, :3] = force * m_front / m_total
-            env.data.xfrc_applied[env._root, :3] = force * (1 - m_front / m_total)
+            if trunk_only:
+                env.data.xfrc_applied[env._root, :3] = force
+            else:
+                env.data.xfrc_applied[env._front, :3] = force * m_front / m_total
+                env.data.xfrc_applied[env._root, :3] = force * (1 - m_front / m_total)
         elif k == push_steps:
             env.data.xfrc_applied[:] = 0.0
         s = env.step(ctl.compute(s, cmd, T))
@@ -149,6 +200,8 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
         max_disp = max(max_disp, deviation())
         max_rate = max(max_rate, rate)
         max_tilt = max(max_tilt, s.tilt)
+        if latency is None and reflex is not None and reflex.triggers > triggers_at_push:
+            latency = reflex.last_trigger_t + reflex.delay - t0
         if env.fallen(s):
             fell, fall_time = True, s.t - t0
             break
@@ -161,6 +214,8 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
             if rec_time is None and calm_since is not None and s.t - calm_since >= RECOVERY_HOLD:
                 rec_time = calm_since - (t0 + push_steps * T)
     success = (not fell) and rec_time is not None
+    if trace is not None:
+        trace.update(log=np.array(env.signal_log), t_push=t0, t_end=t0 + push_steps * T)
     return TrialResult(
         success,
         fell,
@@ -172,6 +227,14 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
         energy,
         friction,
         delay_steps * T,
+        push_scale=scale,
+        max_spine_torque=float(env.spine_peak_tau),
+        max_spine_deflection_deg=math.degrees(float(env.spine_peak_q)),
+        spine_triggers_pre=(triggers_at_push - triggers_at_mark) if reflex is not None else 0,
+        spine_triggers_post=(reflex.triggers - triggers_at_push) if reflex is not None else 0,
+        spine_stiff_at_push=stiff_at_push,
+        spine_trigger_latency=latency,
+        spine_stiff_time=(reflex.stiff_time - stiff_time_at_push) if reflex is not None else 0.0,
     )
 
 

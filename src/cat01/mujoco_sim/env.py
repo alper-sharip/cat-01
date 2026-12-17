@@ -8,6 +8,9 @@ Isaac Lab uses (decimation), so behaviour carries over.
 
 from __future__ import annotations
 
+import math
+from collections import deque
+
 import mujoco
 import numpy as np
 
@@ -18,6 +21,9 @@ from cat01.mujoco_sim.model import build_model, geom_ids
 from cat01.sensors.state import RobotState
 
 SIM_CONFIG = REPO_ROOT / "configs" / "simulation.yaml"
+# Disturbance signals a reflex spine can trigger on (see ``Cat01MujocoEnv._update_signals``).
+SIGNALS = ("spine_speed", "gyro_rp", "accel_h")
+ACCEL_WINDOW = 0.010  # s, averaging window of the horizontal-acceleration signal
 
 
 def _quat_to_mat(q: np.ndarray) -> np.ndarray:
@@ -74,6 +80,14 @@ class Cat01MujocoEnv:
         self._front = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "front_segment")
         self._root = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "rear_segment")
         self.spine_actuators = None  # None = the default DC-motor PD on the spine (as in M7)
+        # Body signals: computed every physics step only if a spine actuator senses them
+        # (ReflexServo) or a log is requested by setting ``signal_log = []``.
+        self._sensing = False
+        self.signal_log: list | None = None  # rows of (time, *SIGNALS)
+        self.signals = dict.fromkeys(SIGNALS, 0.0)
+        self._vel_hist: deque = deque(maxlen=max(1, round(ACCEL_WINDOW / self.dt)) + 1)
+        self.spine_peak_tau = 0.0  # N·m, largest |spine torque| since last zeroed by the caller
+        self.spine_peak_q = 0.0  # rad, largest |spine angle| likewise
 
     def use_spine_variant(self, variant: dict) -> None:
         """Swap the spine hardware (experiments/spine_actuators/config.yaml entry).
@@ -86,6 +100,7 @@ class Cat01MujocoEnv:
         if "actuator" not in variant or self.condition == "rigid":
             return
         self.spine_actuators = [make_actuator(variant["actuator"]) for _ in range(2)]
+        self._sensing = any(hasattr(a, "sense") for a in self.spine_actuators)
         for i in (0, 1):
             self.model.dof_armature[self._dadr[i]] = variant["armature"]
             self.model.actuator_ctrlrange[self._act[i]] = (-20.0, 20.0)  # the model clips
@@ -136,6 +151,9 @@ class Cat01MujocoEnv:
         self._tau[:] = 0.0
         for a in self.spine_actuators or []:
             a.reset()
+        self._vel_hist.clear()
+        self.signals = dict.fromkeys(SIGNALS, 0.0)
+        self.spine_peak_tau = self.spine_peak_q = 0.0
         mujoco.mj_forward(self.model, self.data)
         return self.state()
 
@@ -148,6 +166,30 @@ class Cat01MujocoEnv:
         qd[m] = self.data.qvel[self._dadr[m]]
         return q, qd
 
+    def _update_signals(self, qd: np.ndarray) -> dict[str, float]:
+        """Idealised (noise-free) disturbance signals. Call exactly once per physics step.
+
+        * ``spine_speed``  largest spine joint speed, rad/s (servo encoder).
+        * ``gyro_rp``      roll/pitch rate of the root body, rad/s (IMU gyro, body frame).
+        * ``accel_h``      horizontal acceleration of the root, m/s², averaged over
+                           ``ACCEL_WINDOW`` (velocity change over the window / window;
+                           world frame, so gravity never leaks in as it would on a real IMU).
+        """
+        v = self.data.qvel
+        self._vel_hist.append((float(v[0]), float(v[1])))
+        accel = 0.0
+        if len(self._vel_hist) > 1:
+            (x0, y0), (x1, y1) = self._vel_hist[0], self._vel_hist[-1]
+            accel = math.hypot(x1 - x0, y1 - y0) / ((len(self._vel_hist) - 1) * self.dt)
+        self.signals = {
+            "spine_speed": max(abs(float(qd[0])), abs(float(qd[1]))),
+            "gyro_rp": math.hypot(float(v[3]), float(v[4])),
+            "accel_h": accel,
+        }
+        if self.signal_log is not None:
+            self.signal_log.append((float(self.data.time), *(self.signals[k] for k in SIGNALS)))
+        return self.signals
+
     def step(self, targets: np.ndarray, kp: np.ndarray | None = None) -> RobotState:
         """Hold ``targets`` (14,) for one control period."""
         targets = np.asarray(targets, dtype=float)
@@ -156,10 +198,16 @@ class Cat01MujocoEnv:
         for _ in range(self.substeps):
             q, qd = self._joint_arrays()
             tau = dc_motor_torque(q, qd, targets, kp, self.kd, self.stall, self.vmax)
+            if self._sensing or self.signal_log is not None:
+                self._update_signals(qd)
             if self.spine_actuators:
                 for i, a in enumerate(self.spine_actuators):
+                    if hasattr(a, "sense"):
+                        a.sense(self.signals)
                     tau[i] = a.torque(q[i], qd[i], targets[i], self.dt)
             tau[~m] = 0.0
+            self.spine_peak_tau = max(self.spine_peak_tau, abs(tau[0]), abs(tau[1]))
+            self.spine_peak_q = max(self.spine_peak_q, abs(q[0]), abs(q[1]))
             self._tau = tau
             self.data.ctrl[self._act[m]] = tau[m]
             mujoco.mj_step(self.model, self.data)
