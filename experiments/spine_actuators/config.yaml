@@ -37,3 +37,17 @@ variants:
                      actuator: {type: qdd, kp: 40, kd: 0.6, stall: 1.0, vmax: 30.0}, armature: 0.001}
   passive_spring:   {label: "Passive spring, no motor (k 8)", mode: locked,
                      actuator: {type: passive, k: 8, d: 0.2}, armature: 0.0001}
+
+# Post-hoc ablation, added AFTER seeing the sweep (exploratory, not pre-registered).
+# The XM430 variant differs from servo_stiff in damping, reflected inertia and added mass;
+# each row below removes one of those from xm430 to see which one matters.
+ablation_variants:
+  xm430_no_mass:    {label: "Ablation: XM430 without the +25 g", mode: locked,
+                     actuator: {type: servo, kp: 40, kd: 0.6, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
+                     armature: 0.0094}
+  xm430_low_inertia: {label: "Ablation: XM430 with servo-class inertia (0.005)", mode: locked,
+                     actuator: {type: servo, kp: 40, kd: 0.6, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
+                     armature: 0.005, extra_mass_per_motor: 0.025}
+  xm430_kd045:      {label: "Ablation: XM430 with kd 0.45", mode: locked,
+                     actuator: {type: servo, kp: 40, kd: 0.45, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
+                     armature: 0.0094, extra_mass_per_motor: 0.025}

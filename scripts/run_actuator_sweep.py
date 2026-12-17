@@ -138,7 +138,8 @@ def analyze(run: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    sweep = load_yaml(SWEEP)["variants"]
+    cfg = load_yaml(SWEEP)
+    sweep = {**cfg["variants"], **cfg.get("ablation_variants", {})}
     with open(run / "trials.csv") as fh:
         rows = list(csv.DictReader(fh))
     with open(run / "locomotion.csv") as fh:
@@ -297,11 +298,30 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--processes", type=int, default=2)
     ap.add_argument("--analyze", type=Path)
+    ap.add_argument(
+        "--ablation", type=Path, help="append the post-hoc ablation variants to this run"
+    )
     args = ap.parse_args()
     if args.analyze:
         analyze(args.analyze)
         return 0
-    sweep, grid = load_yaml(SWEEP)["variants"], load_yaml(PUSH)
+    grid = load_yaml(PUSH)
+    if args.ablation:
+        sweep, run = load_yaml(SWEEP)["ablation_variants"], args.ablation
+        start_run(
+            "actuator_sweep_ablation", 0, {"sweep": SWEEP, "push_grid": PUSH}, run / "ablation"
+        )
+        for name, v in sweep.items():
+            rows = [
+                {"variant": name, **r}
+                for r in run_trials(push_specs(name, v, grid), args.processes)
+            ]
+            write_csv(run / "trials.csv", rows, append=True)
+            write_csv(run / "locomotion.csv", locomotion_check(name, v), append=True)
+            print(f"{name:<20} survival {np.mean([not r['fell'] for r in rows]):.3f}", flush=True)
+        analyze(run)
+        return 0
+    sweep = load_yaml(SWEEP)["variants"]
     run = REPO_ROOT / "results" / "actuator_sweep" / time.strftime("%Y%m%d-%H%M%S")
     start_run(
         "actuator_sweep",
