@@ -1,0 +1,275 @@
+{
+  "amended": false,
+  "candidates": [
+    "spine_speed",
+    "gyro_rp",
+    "accel_h"
+  ],
+  "reflex_variants": [
+    "reflex_locked",
+    "reflex_active"
+  ],
+  "chosen": {
+    "signal": "accel_h",
+    "threshold": 20.76
+  },
+  "rule": {
+    "threshold_factor": 1.5,
+    "window_after_push_end_s": 0.1,
+    "seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+    ]
+  },
+  "signals": {
+    "spine_speed": {
+      "largest_undisturbed": 4.607276617033538,
+      "threshold": 6.911,
+      "push_peak_p10": 0.47837094846407013,
+      "push_peak_min": 0.23627908423147223,
+      "push_peak_median": 1.4200100985407713,
+      "separation": 0.10382943943402215,
+      "tuning_detected": 0,
+      "tuning_n": 288,
+      "tuning_median_latency_s": null,
+      "extended_detected": 0,
+      "extended_n": 864,
+      "extended_detected_by_impulse": {
+        "0.6": [
+          0,
+          96
+        ],
+        "0.9": [
+          0,
+          96
+        ],
+        "1.2": [
+          0,
+          96
+        ],
+        "1.5": [
+          0,
+          96
+        ],
+        "1.8": [
+          0,
+          96
+        ],
+        "2.1": [
+          0,
+          96
+        ],
+        "2.4": [
+          0,
+          96
+        ],
+        "3.0": [
+          0,
+          96
+        ],
+        "4.0": [
+          0,
+          96
+        ]
+      },
+      "undisturbed_max_by_command": {
+        "stand": 0.007218511035927611,
+        "trot 0.15 m/s": 1.0929638348330766,
+        "trot 0.25 m/s": 1.2825336627717085,
+        "turn 0.8 rad/s": 4.607276617033538,
+        "trot 0.15 + turn 0.5": 3.746195369951572
+      }
+    },
+    "gyro_rp": {
+      "largest_undisturbed": 4.0494103047323025,
+      "threshold": 6.074,
+      "push_peak_p10": 2.9040238627981756,
+      "push_peak_min": 2.507938089996361,
+      "push_peak_median": 3.851211168359398,
+      "separation": 0.717147348443406,
+      "tuning_detected": 65,
+      "tuning_n": 288,
+      "tuning_median_latency_s": 0.09800000000000009,
+      "extended_detected": 208,
+      "extended_n": 864,
+      "extended_detected_by_impulse": {
+        "0.6": [
+          0,
+          96
+        ],
+        "0.9": [
+          0,
+          96
+        ],
+        "1.2": [
+          0,
+          96
+        ],
+        "1.5": [
+          0,
+          96
+        ],
+        "1.8": [
+          13,
+          96
+        ],
+        "2.1": [
+          28,
+          96
+        ],
+        "2.4": [
+          39,
+          96
+        ],
+        "3.0": [
+          48,
+          96
+        ],
+        "4.0": [
+          80,
+          96
+        ]
+      },
+      "undisturbed_max_by_command": {
+        "stand": 0.0036306714154079223,
+        "trot 0.15 m/s": 3.293687572711282,
+        "trot 0.25 m/s": 4.0494103047323025,
+        "turn 0.8 rad/s": 3.0494542176765456,
+        "trot 0.15 + turn 0.5": 3.4364889942273917
+      }
+    },
+    "accel_h": {
+      "largest_undisturbed": 13.837406760428692,
+      "threshold": 20.76,
+      "push_peak_p10": 10.757194024209673,
+      "push_peak_min": 8.572307616315582,
+      "push_peak_median": 15.945235267187785,
+      "separation": 0.7773995670180334,
+      "tuning_detected": 73,
+      "tuning_n": 288,
+      "tuning_median_latency_s": 0.06000000000000005,
+      "extended_detected": 277,
+      "extended_n": 864,
+      "extended_detected_by_impulse": {
+        "0.6": [
+          0,
+          96
+        ],
+        "0.9": [
+          4,
+          96
+        ],
+        "1.2": [
+          12,
+          96
+        ],
+        "1.5": [
+          31,
+          96
+        ],
+        "1.8": [
+          34,
+          96
+        ],
+        "2.1": [
+          35,
+          96
+        ],
+        "2.4": [
+          37,
+          96
+        ],
+        "3.0": [
+          55,
+          96
+        ],
+        "4.0": [
+          69,
+          96
+        ]
+      },
+      "undisturbed_max_by_command": {
+        "stand": 1.1441277454809393e-05,
+        "trot 0.15 m/s": 8.834018994078436,
+        "trot 0.25 m/s": 11.697623583603495,
+        "turn 0.8 rad/s": 12.000916792863226,
+        "trot 0.15 + turn 0.5": 13.837406760428692
+      }
+    }
+  },
+  "reflex_check": {
+    "undisturbed_runs": 60,
+    "undisturbed_falls": 0,
+    "undisturbed_nonfinite": 0,
+    "false_triggers_total": 0,
+    "false_triggers_by_command": {
+      "stand": 0,
+      "trot 0.15 m/s": 0,
+      "trot 0.25 m/s": 0,
+      "turn 0.8 rad/s": 0,
+      "trot 0.15 + turn 0.5": 0
+    },
+    "pre_push_triggers_total": 0,
+    "stiff_at_push_total": 0,
+    "tuning_detected_in_window": [
+      73,
+      288
+    ],
+    "tuning_detected_ever": [
+      73,
+      288
+    ],
+    "extended_detected_in_window": [
+      277,
+      864
+    ],
+    "extended_detected_ever": [
+      280,
+      864
+    ],
+    "extended_detected_in_window_by_impulse": {
+      "0.6": [
+        0,
+        96
+      ],
+      "0.9": [
+        4,
+        96
+      ],
+      "1.2": [
+        12,
+        96
+      ],
+      "1.5": [
+        31,
+        96
+      ],
+      "1.8": [
+        34,
+        96
+      ],
+      "2.1": [
+        35,
+        96
+      ],
+      "2.4": [
+        37,
+        96
+      ],
+      "3.0": [
+        55,
+        96
+      ],
+      "4.0": [
+        69,
+        96
+      ]
+    },
+    "median_time_to_stiff_s": 0.020000000000000018,
+    "all_finite": true
+  }
+}

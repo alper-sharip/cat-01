@@ -8,10 +8,13 @@
 #
 #
 # AMENDMENT 1 (after the stability check and the first reflex calibration, both on tuning
-# seeds; BEFORE any evaluation run). The first calibration (results/reflex_calibration/
-# 20261217-013247) found that none of the three pre-registered signals separates pushes from
-# ordinary trotting and turning: best separation 0.75 (accel_h), 32 of 288 tuning pushes
-# detected. The pre-registered reflex variants are kept and evaluated exactly as planned.
+# seeds; BEFORE any evaluation run). The first calibration found that none of the three
+# pre-registered signals separates pushes from ordinary trotting and turning. That run
+# (20261217-013247: separation 0.75, 32 of 288 tuning pushes detected) had a bug in the
+# acceleration window of the undisturbed runs and was withdrawn; the corrected run
+# (results/reflex_calibration/20261217-014951) says the same: best separation 0.78 (accel_h),
+# 73 of 288 tuning pushes detected. The pre-registered reflex variants are kept and
+# evaluated exactly as planned, with the corrected threshold.
 # Added, each marked "AMENDMENT 1" below:
 #   * reflex2_locked / reflex2_active: the same reflex servo with the trigger re-calibrated by
 #     the same rule over five candidates (the original three + horizontal acceleration
