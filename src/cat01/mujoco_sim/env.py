@@ -109,6 +109,8 @@ class Cat01MujocoEnv:
             self.model.dof_armature[self._dadr[i]] = variant["armature"]
             self.model.actuator_ctrlrange[self._act[i]] = (-20.0, 20.0)  # the model clips
         extra = variant.get("extra_mass_per_motor", 0.0)
+        if extra and self._front < 0:
+            raise ValueError("extra_mass_per_motor needs a two-segment trunk (not the rigid model)")
         if extra:
             # spine yaw motor sits in the front segment, pitch motor in the rear (mass budget)
             for body in (self._front, self._root):
@@ -231,6 +233,8 @@ class Cat01MujocoEnv:
     def push(self, force_world: np.ndarray, body: str = "rear_segment") -> None:
         """Apply (or clear, with zeros) a constant external force at a body's CoM."""
         bid = self._root if body == "rear_segment" else self._front
+        if bid < 0:
+            raise ValueError(f"this model has no body {body!r} to push")
         self.data.xfrc_applied[:] = 0.0
         self.data.xfrc_applied[bid, :3] = force_world
 

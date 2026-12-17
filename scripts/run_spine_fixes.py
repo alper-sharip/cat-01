@@ -912,6 +912,7 @@ def main() -> int:
     ap.add_argument("--analyze", type=Path)
     ap.add_argument("--resume", type=Path, help="continue an interrupted run")
     ap.add_argument("--stability", action="store_true", help="numerical stability pre-check")
+    ap.add_argument("--legacy-rigid-push", action="store_true", help=sweep_lib.LEGACY_HELP)
     args = ap.parse_args()
     cfg = load_yaml(FIXES_CONFIG)
     if args.stability:
@@ -959,6 +960,7 @@ def main() -> int:
         args.processes,
         mass_normalised=cfg["mass_normalised"],
         append=bool(args.resume),
+        legacy_rigid_push=args.legacy_rigid_push,
     )
     analyze(run)
     return 0

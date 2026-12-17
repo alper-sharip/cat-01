@@ -37,9 +37,22 @@ LOC = REPO_ROOT / "configs" / "locomotion.yaml"
 MODE_COLOR = {"rigid": "#257de0", "locked": "#f47230", "active": "#00b894"}  # validated palette
 MODE_MARK = {"rigid": "o", "locked": "s", "active": "^"}
 CONDITION = {"rigid": "rigid", "locked": "locked", "active": "active"}
+LEGACY_HELP = (
+    "push the rigid body as before the 2026-12-17 fix (1.8 %% of the force on a rear shank); "
+    "needed to reproduce the committed results of this experiment"
+)
 
 
-def push_specs(name: str, v: dict, grid: dict, mass_normalised: bool = False) -> list[TrialSpec]:
+def push_specs(
+    name: str,
+    v: dict,
+    grid: dict,
+    mass_normalised: bool = False,
+    legacy_rigid_push: bool = False,
+    seeds: range | None = None,
+) -> list[TrialSpec]:
+    """`legacy_rigid_push` reproduces runs made before the rigid push fix (2026-12-17); a
+    variant with `push_at_trunk: true` (the old diagnostic) always gets the fixed push."""
     loc = load_yaml(LOC)
     g = ActiveSpineGains.from_config()
     return [
@@ -57,14 +70,14 @@ def push_specs(name: str, v: dict, grid: dict, mass_normalised: bool = False) ->
             observe=grid["observe"],
             spine_variant=None if v["mode"] == "rigid" else name,
             mass_normalised=mass_normalised,
-            push_at_trunk=bool(v.get("push_at_trunk", False)),
+            legacy_rigid_push=legacy_rigid_push and not v.get("push_at_trunk", False),
         )
         for st, d, j, dur, seed in itertools.product(
             grid["states"],
             grid["directions"],
             grid["impulses"],
             grid["durations"],
-            range(grid["n_seeds"]),
+            seeds if seeds is not None else range(grid["n_seeds"]),
         )
     ]
 
@@ -263,11 +276,12 @@ def run_variants(
     processes: int,
     mass_normalised: bool = False,
     append: bool = False,
+    legacy_rigid_push: bool = False,
 ) -> None:
     """Push grid + locomotion check for each variant, appended to the run's CSVs."""
     for i, (name, v) in enumerate(sweep.items()):
         t0 = time.time()
-        specs = push_specs(name, v, grid, mass_normalised)
+        specs = push_specs(name, v, grid, mass_normalised, legacy_rigid_push)
         rows = [{"variant": name, **r} for r in run_trials(specs, processes)]
         write_csv(run / "trials.csv", rows, append=append or i > 0)
         write_csv(run / "locomotion.csv", locomotion_check(name, v), append=append or i > 0)
@@ -391,6 +405,7 @@ def main() -> int:
     ap.add_argument(
         "--ablation", type=Path, help="append the post-hoc ablation variants to this run"
     )
+    ap.add_argument("--legacy-rigid-push", action="store_true", help=LEGACY_HELP)
     args = ap.parse_args()
     if args.analyze:
         analyze(args.analyze)
@@ -404,7 +419,9 @@ def main() -> int:
         start_run(
             "actuator_sweep_ablation", 0, {"sweep": SWEEP, "push_grid": PUSH}, run / "ablation"
         )
-        run_variants(run, sweep, grid, args.processes, append=True)
+        run_variants(
+            run, sweep, grid, args.processes, append=True, legacy_rigid_push=args.legacy_rigid_push
+        )
         analyze(run)
         return 0
     sweep = load_yaml(SWEEP)["variants"]
@@ -420,7 +437,7 @@ def main() -> int:
         },
         run,
     )
-    run_variants(run, sweep, grid, args.processes)
+    run_variants(run, sweep, grid, args.processes, legacy_rigid_push=args.legacy_rigid_push)
     analyze(run)
     return 0
 

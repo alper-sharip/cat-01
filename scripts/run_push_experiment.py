@@ -31,7 +31,7 @@ MARKERS = {"rigid": "o", "locked": "s", "active": "^"}
 LABELS = {"rigid": "A · rigid", "locked": "B · locked", "active": "C · active"}
 
 
-def build_specs(cfg: dict) -> list[TrialSpec]:
+def build_specs(cfg: dict, legacy_rigid_push: bool = False) -> list[TrialSpec]:
     loc = load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
     g = ActiveSpineGains.from_config()
     return [
@@ -47,6 +47,7 @@ def build_specs(cfg: dict) -> list[TrialSpec]:
             k_pitch_rate=g.k_pitch_rate,
             k_turn=g.k_turn,
             observe=cfg["observe"],
+            legacy_rigid_push=legacy_rigid_push,
         )
         for c, st, d, j, dur, seed in itertools.product(
             cfg["conditions"],
@@ -304,6 +305,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--processes", type=int, default=2)
     ap.add_argument("--analyze", type=Path, help="re-analyse an existing run directory")
+    ap.add_argument(
+        "--legacy-rigid-push",
+        action="store_true",
+        help="push the rigid body as before the 2026-12-17 fix; reproduces the M7 report",
+    )
     args = ap.parse_args()
     cfg = load_yaml(CFG)
     if args.analyze:
@@ -321,7 +327,7 @@ def main() -> int:
         },
         run,
     )
-    specs = build_specs(cfg)
+    specs = build_specs(cfg, args.legacy_rigid_push)
     print(f"running {len(specs)} trials on {args.processes} processes...", flush=True)
     t0 = time.time()
     rows = run_trials(specs, args.processes)

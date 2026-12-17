@@ -54,10 +54,11 @@ class TrialSpec:
     settle: float = 1.5
     observe: float = 3.0
     mass_normalised: bool = False  # scale the push by m_total / m_ref (same velocity change)
-    # Rigid model only (diagnostic). The rigid model has no front segment, so the legacy
-    # split puts 1.8 % of the force on the last body in the model (a rear shank) instead
-    # of the trunk. True applies the whole push to the trunk. See docs/experiments.md.
-    push_at_trunk: bool = False
+    # Rigid model only. The rigid model has no front segment; until 2026-12-17 the push split
+    # indexed the last body instead, so 1.8 % of the force landed on a rear shank. The whole
+    # push now goes to the trunk. True restores the old split, ONLY to reproduce runs made
+    # before the fix (M7, actuator sweep, spine fixes). See docs/experiments.md.
+    legacy_rigid_push: bool = False
 
 
 @dataclass
@@ -102,6 +103,18 @@ def _variants() -> dict:
     if _VARIANTS is None:
         _VARIANTS = load_spine_variants()
     return _VARIANTS
+
+
+def push_split(env, force: np.ndarray, legacy_rigid_push: bool = False) -> dict[int, np.ndarray]:
+    """Body id -> force for one push: shared between the two trunk segments by mass, or all
+    of it on the trunk when the model has a single trunk body (rigid)."""
+    m_total = env.model.body_subtreemass[env._root]
+    if env._front < 0 and not legacy_rigid_push:
+        return {env._root: force}
+    front = env._front  # -1 in the rigid model: numpy then indexes the LAST body (the old bug)
+    m_front = env.model.body_subtreemass[front]
+    last = front % env.model.nbody
+    return {last: force * m_front / m_total, env._root: force * (1 - m_front / m_total)}
 
 
 def push_force_scale(m_total: float, m_ref: float, mass_normalised: bool) -> float:
@@ -165,12 +178,11 @@ def run_trial(
     heading = _yaw(s.base_quat)
     a = heading + math.radians(DIRECTIONS_DEG[t.direction]) + jitter
     force = t.impulse / t.duration * np.array([math.cos(a), math.sin(a), 0.0])
-    m_front = env.model.body_subtreemass[env._front]
     m_total = env.model.body_subtreemass[env._root]
     scale = push_force_scale(float(m_total), m_ref, t.mass_normalised)
     if t.mass_normalised:
         force = force * scale
-    trunk_only = t.push_at_trunk and env._front < 0
+    split = push_split(env, force, t.legacy_rigid_push)
     triggers_at_push = reflex.triggers if reflex is not None else 0
     stiff_at_push = (not reflex.idle) if reflex is not None else False
     stiff_time_at_push = reflex.stiff_time if reflex is not None else 0.0
@@ -190,11 +202,8 @@ def run_trial(
         if k < push_steps:
             env.oracle = 1.0 if oracle else 0.0
             env.data.xfrc_applied[:] = 0.0
-            if trunk_only:
-                env.data.xfrc_applied[env._root, :3] = force
-            else:
-                env.data.xfrc_applied[env._front, :3] = force * m_front / m_total
-                env.data.xfrc_applied[env._root, :3] = force * (1 - m_front / m_total)
+            for body, f in split.items():
+                env.data.xfrc_applied[body, :3] = f
         elif k == push_steps:
             env.oracle = 0.0
             env.data.xfrc_applied[:] = 0.0

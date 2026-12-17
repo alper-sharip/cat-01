@@ -1,0 +1,36 @@
+{
+  "reference_run": "20261217-020425",
+  "cases": [
+    {
+      "ran": "rigid",
+      "legacy_rigid_push": false,
+      "must_equal": "rigid_trunk_push",
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical_in_every_shared_column": 2160,
+      "columns_compared": 34,
+      "survival": 0.6930555555555555
+    },
+    {
+      "ran": "rigid",
+      "legacy_rigid_push": true,
+      "must_equal": "rigid",
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical_in_every_shared_column": 2160,
+      "columns_compared": 34,
+      "survival": 0.7101851851851851
+    },
+    {
+      "ran": "servo_k320_active",
+      "legacy_rigid_push": false,
+      "must_equal": "servo_k320_active",
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical_in_every_shared_column": 2160,
+      "columns_compared": 34,
+      "survival": 0.7046296296296296
+    }
+  ],
+  "passed": true
+}

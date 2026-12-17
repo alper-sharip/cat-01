@@ -24,7 +24,9 @@ from cat01.utils.reproducibility import start_run
 CFG = load_yaml(REPO_ROOT / "experiments" / "disturbance_recovery" / "config.yaml")
 LOC = load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
 VARIANTS = {
-    "A · rigid": dict(condition="rigid"),
+    # Run before the rigid push fix (2026-12-17); pinned so the committed report reproduces.
+    # Superseded by experiments/spine_confirmation.
+    "A · rigid": dict(condition="rigid", legacy_rigid_push=True),
     "B · locked, kp 8 (default)": dict(condition="locked"),
     "B · locked, kp 40 (stiff)": dict(condition="locked", spine_kp=40.0, spine_kd=0.45),
 }

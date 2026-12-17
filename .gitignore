@@ -30,6 +30,9 @@ results/*
 !results/reflex_calibration/
 # 9 MB of raw trials: the gzip next to it is tracked instead (read_csv falls back to it)
 results/spine_fixes/*/trials.csv
+!results/rigid_push_fix/
+!results/spine_confirmation/
+results/spine_confirmation/*/trials.csv
 logs/
 outputs/
 wandb/

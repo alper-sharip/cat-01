@@ -1,0 +1,68 @@
+# Spine confirmation run (MuJoCo, scripted control) - PRE-REGISTERED.
+# Written and committed BEFORE any trial on these seeds was run.
+#
+# Why: the spine-fixes run (seeds 0-9) found that the rigid body had been pushed wrongly in
+# every earlier experiment (1.8 % of each push landed on a rear shank). Against the corrected
+# rigid body, a stiff spine with the active law survived +1.2 pp [+0.6, +1.7] more pushes. That
+# comparison was chosen AFTER seeing the data, so it is a hypothesis, not a result. This run
+# tests it once, on pushes nobody has looked at.
+#
+# The rigid push fix is now the default (TrialSpec.legacy_rigid_push = False). Gate: the fix
+# must reproduce the stored `rigid_trunk_push` trials exactly before this run starts
+# (scripts/verify_rigid_push_fix.py -> results/rigid_push_fix/verification.json, passed: true).
+
+reuse_push_grid_from: experiments/disturbance_recovery/config.yaml   # states, directions,
+                                                                     # impulses, durations, observe
+# Fresh seeds. Evaluation so far used 0-9; tuning and calibration used 1000 and up.
+# Seeds 10-29 have never been used for a push trial.
+seeds: {start: 10, count: 20}        # 2 x 4 x 9 x 3 x 20 = 4,320 pushes per variant, paired
+mass_normalised: true                # no variant here carries extra mass: the scale is exactly 1
+
+# Variants (definitions unchanged, from experiments/spine_actuators and experiments/spine_fixes).
+run_order: [rigid, servo_locked, servo_active, servo_stiff, servo_stiff_active,
+            servo_k320, servo_k320_active]
+
+# Outcome: survived (did not fall), as in M7. Each comparison is survival of `a` minus survival
+# of `b` on identical pushes, in percentage points.
+primary:                              # the ONE confirmatory test
+  {id: P1, a: servo_k320_active, b: rigid, claim: "a stiff, actively controlled spine survives more pushes than a rigid body"}
+
+secondary:                            # supporting; no correction for multiple comparisons
+  - {id: S1, a: servo_stiff, b: rigid, kind: equivalence, claim: "a locked spine at kp 40 costs nothing"}
+  - {id: S2, a: servo_k320, b: rigid, kind: equivalence, claim: "a locked spine at kp 320 costs nothing"}
+  - {id: S3, a: servo_locked, b: rigid, kind: less, claim: "a soft locked spine (kp 8) falls more than a rigid body"}
+  - {id: S4, a: servo_k320_active, b: servo_k320, kind: greater, claim: "the active law adds survival on a stiff spine"}
+  - {id: S5, a: servo_stiff_active, b: rigid, kind: greater, claim: "kp 40 with the active law beats a rigid body (the realistic servo)"}
+  - {id: S6, a: servo_active, b: servo_locked, kind: greater, claim: "M7's H1 at kp 8: active beats locked"}
+  - {id: S7, a: servo_active, b: rigid, kind: report, claim: "kp 8 with the active law vs a rigid body (reported, no rule)"}
+
+analysis:
+  ci: "95 % percentile paired bootstrap over pushes, 10,000 resamples, RNG seed 0"
+  n_boot: 10000
+  equivalence_margin_pp: 1.0
+  sensitivity:                        # reported next to every comparison; they do not decide
+    - "exact McNemar test (two-sided binomial on the discordant pushes)"
+    - "cluster bootstrap that resamples the 20 seeds instead of single pushes (10,000 resamples)"
+    - "number of seeds, out of 20, in which a survives more pushes than b"
+  breakdown: "P1 by state x direction (8 cells), descriptive"
+  pooled: "seeds 0-29 pooled with the earlier runs, descriptive only (seeds 0-9 chose the hypothesis)"
+
+decision_rules:
+  P1: >
+    CONFIRMED if the lower bound of the CI is above 0. NOT CONFIRMED if the CI includes 0.
+    CONTRADICTED if the upper bound is below 0. If the pre-registered CI excludes 0 but the
+    seed-cluster CI includes it, say so next to the verdict.
+  greater: "supported if the CI lower bound is above 0"
+  less: "supported if the CI upper bound is below 0"
+  equivalence: "supported if the whole CI lies inside -1.0 to +1.0 pp"
+  conduct: >
+    One run, all 7 variants, all 30,240 trials; no interim looks at outcomes other than the
+    per-variant survival printed by the runner, and no stopping or extending on results. If
+    interrupted, only whole variants are resumed. Anything else added later is labelled
+    post-hoc. Walking and turning are not re-run: they do not involve pushes, so the fix does
+    not change them (results/reports/spine_fixes.md).
+
+limits: >
+  MuJoCo only; scripted (not learned) control; idealised actuators (no thermal, friction or
+  sensor noise); kp 320 may be stiffer than a hobby servo allows (est.); the active law still
+  slows and destabilises turning, which this run does not measure.

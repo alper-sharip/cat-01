@@ -57,9 +57,47 @@ def test_mass_normalised_flag_changes_nothing_without_added_mass_and_scales_with
     assert on.max_displacement > off.max_displacement  # same robot, 3.6 % harder push
 
 
-def test_default_trial_spec_keeps_the_legacy_behaviour():
+def test_default_trial_spec():
     t = TrialSpec("rigid", "stand", "left", 1.0, 0.1, 0)
-    assert t.mass_normalised is False and t.push_at_trunk is False
+    assert t.mass_normalised is False and t.legacy_rigid_push is False
+
+
+def test_rigid_push_lands_on_the_trunk_by_default():
+    """Regression for the rigid push bug: the whole force goes to the trunk body."""
+    from cat01.mujoco_sim.push import push_split
+
+    force = np.array([10.0, 0.0, 0.0])
+    env = Cat01MujocoEnv("rigid")
+    assert env._front < 0  # single trunk body
+    split = push_split(env, force)
+    assert list(split) == [env._root]
+    np.testing.assert_array_equal(split[env._root], force)
+
+    legacy = push_split(env, force, legacy_rigid_push=True)  # the old behaviour, on request
+    last = env.model.nbody - 1
+    assert set(legacy) == {last, env._root} and last != env._root
+    assert 0.01 < legacy[last][0] / force[0] < 0.03  # ~1.8 % on a rear shank
+    np.testing.assert_allclose(sum(legacy.values()), force)
+
+
+def test_spined_push_is_shared_by_mass_and_ignores_the_legacy_switch():
+    from cat01.mujoco_sim.push import push_split
+
+    force = np.array([0.0, 10.0, 0.0])
+    env = Cat01MujocoEnv("locked")
+    a, b = push_split(env, force), push_split(env, force, legacy_rigid_push=True)
+    assert set(a) == {env._front, env._root} == set(b)
+    for body in a:
+        np.testing.assert_array_equal(a[body], b[body])
+    np.testing.assert_allclose(sum(a.values()), force)
+    share = env.model.body_subtreemass[env._front] / env.model.body_subtreemass[env._root]
+    np.testing.assert_allclose(a[env._front], force * share)
+
+
+def test_env_push_refuses_a_missing_body():
+    env = Cat01MujocoEnv("rigid")
+    with pytest.raises(ValueError):
+        env.push(np.array([1.0, 0.0, 0.0]), body="front_segment")
 
 
 def test_body_signals_are_zero_at_rest_and_see_a_push():

@@ -4,7 +4,7 @@
 
 ### Added
 - `TrialSpec.mass_normalised` (push scaled by robot mass ÷ unmodified mass) and
-  `TrialSpec.push_at_trunk` (diagnostic for the rigid push bug below).
+  `TrialSpec.push_at_trunk` (diagnostic for the rigid push bug; later replaced, see below).
 - `ReflexServo` (soft spine that stiffens for a hold time on a thresholded body signal);
   the env supplies idealised signals to spine actuators that sense them.
 - `experiments/spine_fixes/config.yaml` (pre-registered), `scripts/run_spine_fixes.py`,
@@ -14,11 +14,22 @@
 - `scripts/run_actuator_sweep.py`: analysis split into helpers reused by the new script. The
   actuator sweep report, summary and figure regenerate byte for byte.
 
-### Known issue (found, measured, not yet fixed by default)
-- In the rigid model the push split indexes the last body, so 1.8 % of every push lands on the
-  rear-right shank instead of the trunk. Worth +1.7 pp [1.2, 2.3] of survival to the rigid
-  baseline in M7 and the actuator sweep. `push_at_trunk=True` applies the push correctly; the
-  default is unchanged so earlier results still reproduce.
+### Fixed (2026-12-17) — rigid push bug
+- In the rigid model the push split indexed the last body, so 1.8 % of every push landed on the
+  rear-right shank instead of the trunk. That was worth +1.7 pp [1.2, 2.3] of survival to the
+  rigid baseline in M7, the actuator sweep and the spine-fixes run. **The whole push now goes to
+  the trunk by default** (`push_split` in `cat01.mujoco_sim.push`, with regression tests).
+- `TrialSpec.push_at_trunk` is replaced by `TrialSpec.legacy_rigid_push` (default False). To
+  reproduce a run made before the fix, pass `--legacy-rigid-push` to `run_push_experiment.py`,
+  `run_actuator_sweep.py` or `run_spine_fixes.py`. `explore_spine_stiffness.py` is pinned to
+  the legacy push so its committed report reproduces.
+- Gate `scripts/verify_rigid_push_fix.py`: the new default equals the stored `rigid_trunk_push`
+  trials, the legacy switch equals the stored `rigid` trials, and a spined variant is unchanged
+  (2,160 of 2,160 each, every stored column; `results/rigid_push_fix/verification.json`).
+- `env.push()` and `extra_mass_per_motor` now raise on the rigid model instead of silently
+  indexing the last body.
+- `experiments/spine_confirmation/config.yaml` (pre-registered) and
+  `scripts/run_spine_confirmation.py`: one confirmatory test on fresh seeds 10-29.
 
 ## 0.4.0 — Milestones 3–7 in MuJoCo (2026-12-03)
 
