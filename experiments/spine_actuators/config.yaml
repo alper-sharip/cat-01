@@ -51,3 +51,6 @@ ablation_variants:
   xm430_kd045:      {label: "Ablation: XM430 with kd 0.45", mode: locked,
                      actuator: {type: servo, kp: 40, kd: 0.45, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
                      armature: 0.0094, extra_mass_per_motor: 0.025}
+  servo_plus_mass:  {label: "Ablation: bus servo kp 8 + the same 25 g each", mode: locked,
+                     actuator: {type: servo, kp: 8, kd: 0.2, stall: 1.5, vmax: 6.0}, armature: 0.005,
+                     extra_mass_per_motor: 0.025}

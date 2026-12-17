@@ -307,7 +307,10 @@ def main() -> int:
         return 0
     grid = load_yaml(PUSH)
     if args.ablation:
-        sweep, run = load_yaml(SWEEP)["ablation_variants"], args.ablation
+        run = args.ablation
+        with open(run / "trials.csv") as fh:
+            done = {r["variant"] for r in csv.DictReader(fh)}
+        sweep = {k: v for k, v in load_yaml(SWEEP)["ablation_variants"].items() if k not in done}
         start_run(
             "actuator_sweep_ablation", 0, {"sweep": SWEEP, "push_grid": PUSH}, run / "ablation"
         )
