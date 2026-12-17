@@ -44,6 +44,7 @@ class TrialSpec:
     k_turn: float = 0.3
     spine_kp: float | None = None  # override spine PD gains (exploratory stiffness study)
     spine_kd: float | None = None
+    spine_variant: str | None = None  # key in experiments/spine_actuators/config.yaml
     settle: float = 1.5
     observe: float = 3.0
 
@@ -72,6 +73,17 @@ def _yaw(q: np.ndarray) -> float:
     return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
 
+_VARIANTS: dict | None = None
+
+
+def _variants() -> dict:
+    global _VARIANTS
+    if _VARIANTS is None:
+        cfg = load_yaml(REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml")
+        _VARIANTS = cfg["variants"]
+    return _VARIANTS
+
+
 def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     rng = np.random.default_rng(t.seed)
     friction = float(rng.uniform(0.6, 1.0))
@@ -79,6 +91,8 @@ def run_trial(t: TrialSpec, locomotion_cfg: dict | None = None) -> TrialResult:
     jitter = math.radians(float(rng.uniform(-10.0, 10.0)))
 
     env = Cat01MujocoEnv(t.condition)
+    if t.spine_variant is not None:
+        env.use_spine_variant(_variants()[t.spine_variant])
     if t.spine_kp is not None:
         env.kp[:2] = t.spine_kp
     if t.spine_kd is not None:

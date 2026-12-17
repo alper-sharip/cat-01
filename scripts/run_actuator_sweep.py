@@ -1,0 +1,334 @@
+"""Spine actuator sweep: the M7 push experiment, once per spine hardware variant.
+
+Variants: experiments/spine_actuators/config.yaml. Push grid and evaluation seeds:
+experiments/disturbance_recovery/config.yaml (identical to M7, so trials are paired
+across variants). Also runs a short locomotion check per variant.
+
+    python scripts/run_actuator_sweep.py --processes 2          # ~45 min on 2 cores
+    python scripts/run_actuator_sweep.py --analyze results/actuator_sweep/<run>
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import itertools
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+
+from cat01.config import REPO_ROOT, load_yaml
+from cat01.control.controller import ScriptedController
+from cat01.evaluation import push_analysis as pa
+from cat01.evaluation.metrics import wilson_interval
+from cat01.locomotion.gait import Command
+from cat01.mujoco_sim.env import Cat01MujocoEnv
+from cat01.mujoco_sim.push import TrialSpec, run_trials
+from cat01.spine.controllers import ActiveSpineGains
+from cat01.utils.reproducibility import start_run
+
+SWEEP = REPO_ROOT / "experiments" / "spine_actuators" / "config.yaml"
+PUSH = REPO_ROOT / "experiments" / "disturbance_recovery" / "config.yaml"
+LOC = REPO_ROOT / "configs" / "locomotion.yaml"
+MODE_COLOR = {"rigid": "#257de0", "locked": "#f47230", "active": "#00b894"}  # validated palette
+MODE_MARK = {"rigid": "o", "locked": "s", "active": "^"}
+CONDITION = {"rigid": "rigid", "locked": "locked", "active": "active"}
+
+
+def push_specs(name: str, v: dict, grid: dict) -> list[TrialSpec]:
+    loc = load_yaml(LOC)
+    g = ActiveSpineGains.from_config()
+    return [
+        TrialSpec(
+            CONDITION[v["mode"]],
+            st,
+            d,
+            j,
+            dur,
+            seed,
+            raibert_gain=loc["trot"]["raibert_gain"],
+            k_lat=g.k_lat,
+            k_pitch_rate=g.k_pitch_rate,
+            k_turn=g.k_turn,
+            observe=grid["observe"],
+            spine_variant=None if v["mode"] == "rigid" else name,
+        )
+        for st, d, j, dur, seed in itertools.product(
+            grid["states"],
+            grid["directions"],
+            grid["impulses"],
+            grid["durations"],
+            range(grid["n_seeds"]),
+        )
+    ]
+
+
+def locomotion_check(name: str, v: dict, seeds=range(3), secs=8.0) -> list[dict]:
+    loc = load_yaml(LOC)
+    rows = []
+    for label, cmd in [
+        ("trot 0.25 m/s", Command(vx=0.25)),
+        ("turn 0.8 rad/s", Command(yaw_rate=0.8)),
+        ("trot 0.15 + turn 0.5", Command(vx=0.15, yaw_rate=0.5)),
+    ]:
+        for seed in seeds:
+            env = Cat01MujocoEnv(CONDITION[v["mode"]])
+            env.use_spine_variant(v)
+            env.model.geom_friction[:, 0] = float(np.random.default_rng(seed).uniform(0.6, 1.0))
+            ctl = ScriptedController(env.spec, CONDITION[v["mode"]], loc)
+            s, T = env.reset(), env.control_dt
+            for _ in range(50):
+                s = env.step(ctl.compute(s, Command(), T))
+            last, path, energy, spine_e, tilts, yaws = (
+                env.com()[:2].copy(),
+                0.0,
+                0.0,
+                0.0,
+                [],
+                [],
+            )
+            fell = False
+            for _ in range(int(secs / T)):
+                s = env.step(ctl.compute(s, cmd, T))
+                energy += env.mechanical_power() * T
+                spine_e += float(np.sum(np.abs(s.tau[:2] * s.qd[:2]))) * T
+                now = env.com()[:2]
+                path += float(np.linalg.norm(now - last))
+                last = now.copy()
+                tilts.append(math.degrees(s.tilt))
+                w, x, y, z = s.base_quat
+                yaws.append(math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
+                if env.fallen(s):
+                    fell = True
+                    break
+            mass = float(env.model.body_mass.sum())
+            rows.append(
+                dict(
+                    variant=name,
+                    command=label,
+                    seed=seed,
+                    fell=fell,
+                    path_speed=path / secs,
+                    yaw_rate=(np.unwrap(yaws)[-1] - yaws[0]) / secs,
+                    tilt_rms_deg=float(np.sqrt(np.mean(np.square(tilts)))),
+                    cost_of_transport=energy / (mass * 9.81 * path)
+                    if cmd.vx and path > 0.05
+                    else float("nan"),
+                    spine_energy_J=spine_e,
+                )
+            )
+    return rows
+
+
+def write_csv(path: Path, rows: list[dict], append: bool = False) -> None:
+    exists = path.exists() and append
+    with open(path, "a" if append else "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        if not exists:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def analyze(run: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    sweep = load_yaml(SWEEP)["variants"]
+    with open(run / "trials.csv") as fh:
+        rows = list(csv.DictReader(fh))
+    with open(run / "locomotion.csv") as fh:
+        loco = list(csv.DictReader(fh))
+    names = [n for n in sweep if any(r["variant"] == n for r in rows)]
+    by = {n: [r for r in rows if r["variant"] == n] for n in names}
+
+    # paired survival differences vs rigid and vs the M7 locked servo
+    def paired(a, b, **f):
+        sub = [
+            r
+            for r in rows
+            if r["variant"] in (a, b) and all(str(r[k]) == str(v) for k, v in f.items())
+        ]
+        for r in sub:
+            r["condition"] = r["variant"]  # the pairing helper keys on 'condition'
+        return pa.paired_success_difference(sub, a, b, n_boot=1000)
+
+    summary, table = {}, []
+    for n in names:
+        surv = [r["fell"] == "False" for r in by[n]]
+        k = sum(surv)
+        lo, hi = wilson_interval(k, len(surv))
+        lat = [
+            r["fell"] == "False"
+            for r in by[n]
+            if r["state"] == "stand" and r["direction"] in ("left", "right")
+        ]
+        fa = [
+            r["fell"] == "False"
+            for r in by[n]
+            if r["state"] == "stand" and r["direction"] in ("forward", "backward")
+        ]
+        tr = [r["fell"] == "False" for r in by[n] if r["state"] == "trot"]
+        vr = paired(n, "rigid") if n != "rigid" else (0.0, 0.0, 0.0, 0)
+        vs = paired(n, "servo_locked") if n != "servo_locked" else (0.0, 0.0, 0.0, 0)
+        lm = [r for r in loco if r["variant"] == n]
+
+        def lmean(cmd, key, lm=lm):
+            v = [float(r[key]) for r in lm if r["command"] == cmd and np.isfinite(float(r[key]))]
+            return float(np.mean(v)) if v else float("nan")
+
+        row = dict(
+            variant=n,
+            label=sweep[n]["label"],
+            mode=sweep[n]["mode"],
+            n=len(surv),
+            survival=k / len(surv),
+            ci=(lo, hi),
+            stand_lateral=np.mean(lat),
+            stand_foreaft=np.mean(fa),
+            trot=np.mean(tr),
+            vs_rigid=vr,
+            vs_servo=vs,
+            loco_falls=sum(r["fell"] == "True" for r in lm),
+            trot_tilt=lmean("trot 0.25 m/s", "tilt_rms_deg"),
+            trot_cot=lmean("trot 0.25 m/s", "cost_of_transport"),
+            turn_rate=lmean("turn 0.8 rad/s", "yaw_rate"),
+            turn_tilt=lmean("turn 0.8 rad/s", "tilt_rms_deg"),
+            spine_energy=lmean("trot 0.25 m/s", "spine_energy_J"),
+        )
+        table.append(row)
+        summary[n] = row
+
+    # ---- figure: survival difference vs rigid, paired 95 % CI -----------------
+    fig, ax = plt.subplots(figsize=(10, 0.48 * len(names) + 1.4))
+    order = sorted([r for r in table if r["variant"] != "rigid"], key=lambda r: r["vs_rigid"][0])
+    for i, r in enumerate(order):
+        d, lo, hi, _ = r["vs_rigid"]
+        ax.errorbar(
+            d * 100,
+            i,
+            xerr=[[(d - lo) * 100], [(hi - d) * 100]],
+            fmt=MODE_MARK[r["mode"]],
+            color=MODE_COLOR[r["mode"]],
+            ms=8,
+            capsize=3,
+            lw=1.6,
+        )
+    ax.axvline(0, color=MODE_COLOR["rigid"], lw=1.5)
+    ax.text(
+        0.15, len(order) - 0.4, "rigid body", color=MODE_COLOR["rigid"], fontsize=9, va="center"
+    )
+    ax.set_yticks(range(len(order)), [r["label"] for r in order], fontsize=9)
+    ax.set_xlabel("survival vs rigid body on identical pushes (percentage points, 95 % paired CI)")
+    ax.grid(axis="x", color="#e6e6e6", lw=0.8)
+    ax.spines[["top", "right"]].set_visible(False)
+    from matplotlib.lines import Line2D
+
+    ax.legend(
+        handles=[
+            Line2D(
+                [], [], color=MODE_COLOR[m], marker=MODE_MARK[m], ls="", ms=8, label=f"spine {m}"
+            )
+            for m in ("locked", "active")
+        ],
+        frameon=False,
+        fontsize=9,
+        loc="lower right",
+    )
+    ax.set_title(
+        "Which spine hardware recovers from pushes best? MuJoCo, scripted control, "
+        f"{table[0]['n']} pushes per variant",
+        fontsize=10,
+    )
+    fig.tight_layout()
+    fig.savefig(REPO_ROOT / "results" / "figures" / "actuator_sweep_survival.png", dpi=150)
+    plt.close(fig)
+
+    pct = lambda x: f"{x * 100:.1f} %"  # noqa: E731
+    pp = lambda t: f"{t[0] * 100:+.1f} [{t[1] * 100:+.1f}, {t[2] * 100:+.1f}]"  # noqa: E731
+    lines = [
+        "# Spine actuator sweep (MuJoCo, scripted control)",
+        "",
+        f"*Generated by `scripts/run_actuator_sweep.py`; raw trials and manifest in "
+        f"`results/actuator_sweep/{run.name}/`. Variants and every estimated parameter: "
+        "`experiments/spine_actuators/config.yaml` (written before the run). Same "
+        f"{table[0]['n']} pushes per variant as Milestone 7 (same seeds), so differences are "
+        "paired. Legs are identical in every variant. Outcome: did not fall.*",
+        "",
+        "![actuator sweep](../figures/actuator_sweep_survival.png)",
+        "",
+        "## Push survival",
+        "",
+        "| Spine hardware | Mode | Survival [95 % CI] | vs rigid (pp) | vs bus servo kp 8 (pp) "
+        "| Stand sideways | Stand front/back | Trotting |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in sorted(table, key=lambda r: -r["survival"]):
+        lines.append(
+            f"| {r['label']} | {r['mode']} | {pct(r['survival'])} [{r['ci'][0] * 100:.1f}, "
+            f"{r['ci'][1] * 100:.1f}] | {pp(r['vs_rigid']) if r['variant'] != 'rigid' else '—'} | "
+            f"{pp(r['vs_servo']) if r['variant'] != 'servo_locked' else '—'} | "
+            f"{pct(r['stand_lateral'])} | {pct(r['stand_foreaft'])} | {pct(r['trot'])} |"
+        )
+    lines += [
+        "",
+        "## Walking and turning (3 seeds × 8 s each; no pushes)",
+        "",
+        "| Spine hardware | Mode | Falls | Trot 0.25 m/s tilt RMS | Cost of transport "
+        "| Turn rate (cmd 0.8) | Turning tilt RMS | Spine energy, trot (J) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in table:
+        lines.append(
+            f"| {r['label']} | {r['mode']} | {r['loco_falls']}/9 | {r['trot_tilt']:.2f}° | "
+            f"{r['trot_cot']:.2f} | {r['turn_rate']:.2f} rad/s | {r['turn_tilt']:.2f}° | "
+            f"{r['spine_energy']:.2f} |"
+        )
+    (REPO_ROOT / "results" / "reports" / "actuator_sweep.md").write_text("\n".join(lines) + "\n")
+    (run / "summary.json").write_text(json.dumps(summary, indent=2, default=float) + "\n")
+    print("\n".join(lines))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--processes", type=int, default=2)
+    ap.add_argument("--analyze", type=Path)
+    args = ap.parse_args()
+    if args.analyze:
+        analyze(args.analyze)
+        return 0
+    sweep, grid = load_yaml(SWEEP)["variants"], load_yaml(PUSH)
+    run = REPO_ROOT / "results" / "actuator_sweep" / time.strftime("%Y%m%d-%H%M%S")
+    start_run(
+        "actuator_sweep",
+        0,
+        {
+            "sweep": SWEEP,
+            "push_grid": PUSH,
+            "locomotion": LOC,
+            "simulation": REPO_ROOT / "configs" / "simulation.yaml",
+        },
+        run,
+    )
+    for i, (name, v) in enumerate(sweep.items()):
+        t0 = time.time()
+        rows = [
+            {"variant": name, **r} for r in run_trials(push_specs(name, v, grid), args.processes)
+        ]
+        write_csv(run / "trials.csv", rows, append=i > 0)
+        write_csv(run / "locomotion.csv", locomotion_check(name, v), append=i > 0)
+        surv = np.mean([not r["fell"] for r in rows])
+        print(
+            f"[{i + 1}/{len(sweep)}] {name:<20} survival {surv:.3f}  ({time.time() - t0:.0f} s)",
+            flush=True,
+        )
+    analyze(run)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

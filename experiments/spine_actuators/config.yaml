@@ -1,0 +1,39 @@
+# Spine actuator sweep: which spine hardware helps push recovery? (MuJoCo, scripted control)
+# Written BEFORE any run. Same push grid and evaluation seeds (0-9) as Milestone 7, so every
+# variant is compared on identical disturbances. Legs are identical in every variant.
+#
+# Values marked "est." are engineering estimates, not datasheet numbers. Armature = gearbox-
+# reflected rotor inertia at the joint (kg·m²). "mode" is the spine controller: locked (hold
+# straight) or active (the M7 scripted reactive law). Rigid = spine joints removed.
+reuse_push_grid_from: experiments/disturbance_recovery/config.yaml
+variants:
+  rigid:            {label: "Rigid body (no spine joint)", mode: rigid}
+  servo_locked:     {label: "Bus servo, kp 8 (M7 model)", mode: locked,
+                     actuator: {type: servo, kp: 8, kd: 0.2, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_active:     {label: "Bus servo, kp 8, active (M7 model)", mode: active,
+                     actuator: {type: servo, kp: 8, kd: 0.2, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_backlash:   {label: "Bus servo, kp 8 + 0.5° gear play (est.)", mode: locked,
+                     actuator: {type: servo, kp: 8, kd: 0.2, stall: 1.5, vmax: 6.0, backlash_deg: 0.5}, armature: 0.005}
+  servo_stiff:      {label: "Bus servo, kp 40", mode: locked,
+                     actuator: {type: servo, kp: 40, kd: 0.45, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  servo_stiff_active: {label: "Bus servo, kp 40, active", mode: active,
+                     actuator: {type: servo, kp: 40, kd: 0.45, stall: 1.5, vmax: 6.0}, armature: 0.005}
+  xm430:            {label: "XM430-class: 4.1 N·m, 46 rpm, +25 g each", mode: locked,
+                     # stall/speed/mass: ROBOTIS datasheet. kp 40, armature 0.0094, 0.25° play: est.
+                     actuator: {type: servo, kp: 40, kd: 0.6, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
+                     armature: 0.0094, extra_mass_per_motor: 0.025}
+  xm430_active:     {label: "XM430-class, active", mode: active,
+                     actuator: {type: servo, kp: 40, kd: 0.6, stall: 4.1, vmax: 4.82, backlash_deg: 0.25},
+                     armature: 0.0094, extra_mass_per_motor: 0.025}
+  sea:              {label: "Series elastic: servo + 20 N·m/rad spring (est.)", mode: locked,
+                     actuator: {type: sea, spring_k: 20, spring_d: 0.05, motor_kp: 40, motor_kd: 0.45,
+                                motor_inertia: 0.005, stall: 1.5, vmax: 6.0},
+                     armature: 0.0002}
+  qdd_soft:         {label: "Backdrivable BLDC, kp 8 (est. 1 N·m, 30 rad/s)", mode: locked,
+                     actuator: {type: qdd, kp: 8, kd: 0.2, stall: 1.0, vmax: 30.0}, armature: 0.001}
+  qdd_stiff:        {label: "Backdrivable BLDC, kp 40 + damping", mode: locked,
+                     actuator: {type: qdd, kp: 40, kd: 0.6, stall: 1.0, vmax: 30.0}, armature: 0.001}
+  qdd_stiff_active: {label: "Backdrivable BLDC, kp 40, active", mode: active,
+                     actuator: {type: qdd, kp: 40, kd: 0.6, stall: 1.0, vmax: 30.0}, armature: 0.001}
+  passive_spring:   {label: "Passive spring, no motor (k 8)", mode: locked,
+                     actuator: {type: passive, k: 8, d: 0.2}, armature: 0.0001}

@@ -73,6 +73,30 @@ class Cat01MujocoEnv:
         self._tau = np.zeros(self.n)
         self._front = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "front_segment")
         self._root = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "rear_segment")
+        self.spine_actuators = None  # None = the default DC-motor PD on the spine (as in M7)
+
+    def use_spine_variant(self, variant: dict) -> None:
+        """Swap the spine hardware (experiments/spine_actuators/config.yaml entry).
+
+        Changes only the two spine joints: their torque law, reflected armature,
+        actuator range and, if the motors weigh more, the segment masses.
+        """
+        from cat01.control.spine_actuators import make_actuator
+
+        if "actuator" not in variant or self.condition == "rigid":
+            return
+        self.spine_actuators = [make_actuator(variant["actuator"]) for _ in range(2)]
+        for i in (0, 1):
+            self.model.dof_armature[self._dadr[i]] = variant["armature"]
+            self.model.actuator_ctrlrange[self._act[i]] = (-20.0, 20.0)  # the model clips
+        extra = variant.get("extra_mass_per_motor", 0.0)
+        if extra:
+            # spine yaw motor sits in the front segment, pitch motor in the rear (mass budget)
+            for body in (self._front, self._root):
+                m = self.model.body_mass[body]
+                self.model.body_inertia[body] *= (m + extra) / m
+                self.model.body_mass[body] = m + extra
+            mujoco.mj_setConst(self.model, self.data)
 
     def _actuator_spec(self, joint_name: str):
         for j in self.spec.spine_joints:
@@ -110,6 +134,8 @@ class Cat01MujocoEnv:
                 self.data.qpos[self._qadr[i]] = q[i]
         self.data.xfrc_applied[:] = 0.0
         self._tau[:] = 0.0
+        for a in self.spine_actuators or []:
+            a.reset()
         mujoco.mj_forward(self.model, self.data)
         return self.state()
 
@@ -130,6 +156,9 @@ class Cat01MujocoEnv:
         for _ in range(self.substeps):
             q, qd = self._joint_arrays()
             tau = dc_motor_torque(q, qd, targets, kp, self.kd, self.stall, self.vmax)
+            if self.spine_actuators:
+                for i, a in enumerate(self.spine_actuators):
+                    tau[i] = a.torque(q[i], qd[i], targets[i], self.dt)
             tau[~m] = 0.0
             self._tau = tau
             self.data.ctrl[self._act[m]] = tau[m]
