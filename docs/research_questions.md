@@ -46,3 +46,22 @@ Choosing among realistic spine motors changes push survival by at most ~1.5 pp a
 spine stiffness (kp 8 → 40) accounts for nearly all of it, and +50 g of body mass matters more
 than any motor property tested. No motor closes the locked-vs-rigid gap at equal mass. See
 `docs/experiments.md` → "Spine actuator sweep".
+
+### Spine fixes (pre-registered follow-up to the sweep)
+
+- **Correction to H2.** The rigid baseline in M7 and the actuator sweep was pushed slightly
+  differently from the spined models (1.8 % of the force on a rear shank instead of the trunk,
+  a code bug). With that fixed, the rigid body survives 1.7 pp [1.2, 2.3] less. Read post-hoc
+  against the fixed baseline, the locked kp 8 spine is 1.3 pp [0.8, 1.9] worse than rigid, not
+  3.1, and a locked spine at kp 40 or stiffer is indistinguishable from rigid. H2's
+  "disconfirmed" stands for the soft M7 spine but at under half the size reported; M7 has not
+  been rerun with the fix.
+- Mass-normalised pushes remove the motor-mass advantage completely (XM430 with vs without its
+  50 g: −0.1 pp [−0.6, +0.2]).
+- A reflex spine (soft, stiff for 0.5 s when horizontal acceleration averaged over 50 ms
+  exceeds 7.0 m/s²) recovers the stiff spine's push survival with no false triggers, but in
+  this simulation it does nothing an always-stiff spine does not.
+- Post-hoc and exploratory: the active law on a stiff spine is 1.2 pp [0.6, 1.7] above the fixed
+  rigid body. That is the first hint in favour of H1, and it needs its own pre-registered run.
+
+See `docs/experiments.md` → "Spine fixes" and `results/reports/spine_fixes.md`.

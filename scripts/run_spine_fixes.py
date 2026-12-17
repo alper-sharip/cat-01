@@ -378,23 +378,46 @@ def analyze(run: Path) -> None:
         fix3_oracle_as_good_as_always_stiff=bool(oracle_matches_stiff),
     )
 
+    # ---- POST-HOC (decided after seeing the evaluation data; not pre-registered) ---------
+    # The rigid_trunk_push diagnostic was pre-registered, comparing everything else against
+    # it was not. No extra simulation: the same trials, a different reference.
+    fixed = "rigid_trunk_push"
+    vs_fixed = {n: paired(rows, n, fixed) for n in sweep if n != fixed}
+    bug_by_cell = {
+        f"{st} {d}": paired(rows, fixed, "rigid", state=st, direction=d)
+        for st in ("stand", "trot")
+        for d in ("left", "right", "forward", "backward")
+    }
+    fell = {n: {_key(r): r["fell"] for r in rows if r["variant"] == n} for n in sweep}
+
+    def agreement(a: str, b: str) -> int:
+        return sum(fell[a][k] == fell[b][k] for k in fell[a])
+
+    weld_agree = dict(
+        near_weld_vs_rigid_trunk_push=agreement("near_weld", fixed),
+        near_weld_vs_rigid=agreement("near_weld", "rigid"),
+        k320_strong_vs_servo_k320=agreement("k320_strong", "servo_k320"),
+    )
+    ladder_fixed = [("servo_stiff", 40), *ladder]
+    closes_fixed = next((kp for n, kp in ladder_fixed if vs_fixed[n][2] >= 0.0), None)
+
     # ---- figure: one axis, rows grouped by fix ------------------------------------------
     sections = [
-        ("Reference (identical to the earlier sweep)", groups["fix1_reproduce"][1:]),
+        ("Reference · reproduced exactly from the earlier sweep", groups["fix1_reproduce"][1:]),
         ("Fix 1 · the +50 g variants under mass-normalised pushes", groups["fix1_mass"]),
         ("Fix 2 · stiffer spine", groups["fix2_stiffness"]),
         (
             "Fix 3 · reflex spine (soft, stiff when pushed)",
             groups["fix3_reflex"] + groups["fix3_amended"] + groups["fix3_oracle"],
         ),
-        ("Diagnostic · push-application bug in the rigid baseline", groups["diagnostics"]),
+        ("Diagnostic · rigid body with the push bug fixed", groups["diagnostics"]),
     ]
     n_rows = sum(len(names) + 1 for _, names in sections)
-    fig, ax = plt.subplots(figsize=(11.5, 0.36 * n_rows + 1.9))
+    fig, ax = plt.subplots(figsize=(11.5, 0.34 * n_rows + 2.2))
     y, ticks, labels = 0.0, [], []
     for title, names in sections:
-        ax.text(
-            0.0,
+        ax.text(  # group heading, in the label column
+            -0.012,
             y,
             title,
             transform=ax.get_yaxis_transform(),
@@ -402,7 +425,7 @@ def analyze(run: Path) -> None:
             color=INK,
             fontweight="bold",
             va="center",
-            ha="left",
+            ha="right",
         )
         y += 1
         for n in names:
@@ -442,7 +465,9 @@ def analyze(run: Path) -> None:
             y += 1
         y += 0.35
     ax.axvline(0, color=MODE_COLOR["rigid"], lw=1.5, zorder=0)
-    ax.set_ylim(y - 0.6, -0.8)
+    x_fixed = by[fixed]["vs_rigid"][0] * 100
+    ax.axvline(x_fixed, color=MODE_COLOR["rigid"], lw=1.0, alpha=0.45, zorder=0)
+    ax.set_ylim(y - 0.6, -2.0)
     ax.set_yticks(ticks, labels, fontsize=9)
     ax.tick_params(axis="y", length=0)
     ax.tick_params(axis="x", labelsize=9, colors=MUTED)
@@ -457,7 +482,37 @@ def analyze(run: Path) -> None:
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.spines["bottom"].set_color("#c9cdd3")
     xl = ax.get_xlim()
-    ax.text(0, -0.75, " rigid body", fontsize=8.5, color=INK, va="center", ha="left")
+    ax.text(
+        0,
+        -1.35,
+        "rigid body as pushed \nin all earlier runs ",
+        fontsize=8.5,
+        color=INK,
+        va="center",
+        ha="right",
+        linespacing=1.15,
+    )
+    ax.text(
+        x_fixed,
+        -1.35,
+        "rigid body, push bug \nfixed (post-hoc reference) ",
+        fontsize=8.5,
+        color=INK,
+        va="center",
+        ha="right",
+        linespacing=1.15,
+    )
+    ax.text(
+        1.01,
+        -1.35,
+        "vs rigid, pp\n[95 % CI]",
+        transform=ax.get_yaxis_transform(),
+        fontsize=8.5,
+        color=MUTED,
+        va="center",
+        ha="left",
+        linespacing=1.15,
+    )
     ax.set_xlim(xl)
     ax.legend(
         handles=[
@@ -504,15 +559,15 @@ def analyze(run: Path) -> None:
         frameon=False,
         fontsize=8.5,
         loc="upper center",
-        bbox_to_anchor=(0.5, -0.11 * 17 / n_rows - 0.035),
-        ncol=5,
+        bbox_to_anchor=(0.36, -0.075),
+        ncol=3,
         handletextpad=0.3,
         columnspacing=1.4,
     )
     fig.suptitle(
         "Spine fixes: push survival relative to a rigid body",
         x=0.012,
-        y=0.985,
+        y=0.99,
         ha="left",
         fontsize=12,
         color=INK,
@@ -520,14 +575,14 @@ def analyze(run: Path) -> None:
     )
     fig.text(
         0.012,
-        0.948,
-        f"MuJoCo, scripted control, {n_each:,} identical mass-normalised pushes per variant; "
-        "left of the line = falls more often than the rigid body",
+        0.956,
+        f"MuJoCo, scripted control, {n_each:,} identical mass-normalised pushes per variant. "
+        "Left of a line = falls more often than that rigid body.",
         ha="left",
         fontsize=9.5,
         color=MUTED,
     )
-    fig.tight_layout(rect=(0, 0, 0.9, 0.94))
+    fig.tight_layout(rect=(0, 0, 0.9, 0.96))
     fig.savefig(FIGURE, dpi=150)
     plt.close(fig)
 
@@ -628,6 +683,11 @@ def analyze(run: Path) -> None:
         "",
         f"**Verdict (pre-registered rule: closed = CI includes 0 or lies above it).** "
         f"{stiff_verdict}",
+        "",
+        "**Read with the diagnostic below.** The rigid baseline these numbers are measured "
+        "against was pushed slightly differently from every other variant (a bug). The rigid "
+        f"body with that fixed sits at {pp(by[fixed]['vs_rigid'])} on this scale, which is where "
+        "the stiffness ladder levels off. See the post-hoc section at the end.",
         "",
         "Hardware note (est.): a hobby servo's position loop typically reaches stall torque "
         "within a few degrees of error, about 30 N·m/rad for a 1.5 N·m servo. kp 80-320 "
@@ -775,14 +835,48 @@ def analyze(run: Path) -> None:
         "front segment, so the push split in `push.py` applies 1.8 % of the force to the last "
         "body in the model (the rear-right shank) instead of the trunk. Total force is "
         "unchanged. `rigid` keeps that behaviour so earlier results reproduce exactly; the "
-        "diagnostic row applies the whole push to the trunk.",
+        "pre-registered diagnostic row applies the whole push to the trunk. Models with a "
+        "spine joint never had the bug.",
         "",
-        "| Comparison (a − b) | Difference (pp) |",
+        "| Pre-registered comparison (a − b) | Difference (pp) |",
         "|---|---|",
         *[
             f"| {by[c['a']]['label']} − {by[c['b']]['label']} | {_fmt_cmp(c)} |"
             for c in comparisons["diagnostics"]
         ],
+        "",
+        "By state and push direction (a − b, pp): "
+        + "; ".join(f"{k} {pp(v)}" for k, v in bug_by_cell.items())
+        + ".",
+        "",
+        "## POST-HOC: every variant against the rigid body with the push bug fixed",
+        "",
+        "**Not pre-registered.** Decided after seeing the evaluation data, because the bug turned "
+        "out to be worth about as much as the whole remaining gap. No new simulation: the same "
+        "trials, with the diagnostic row as the reference instead of `rigid`. Treat as "
+        "exploratory until the baseline is fixed and the comparison is pre-registered and rerun.",
+        "",
+        "| Variant | Survival | vs rigid as pushed in earlier runs (pre-registered) "
+        "| vs rigid with the push bug fixed (post-hoc) |",
+        "|---|---|---|---|",
+        *[
+            f"| {by[n]['label']} | {pct(by[n]['survival'])} | "
+            f"{pp(by[n]['vs_rigid']) if n != 'rigid' else '—'} | {pp(vs_fixed[n])} |"
+            for n in sweep
+            if n != fixed
+        ],
+        "",
+        f"The fixed rigid body survives {pct(by[fixed]['survival'])}. Read this way, the "
+        "smallest locked stiffness whose CI includes 0 or lies above it is "
+        + (f"kp {closes_fixed}" if closes_fixed else "none of those tested")
+        + " (kp 40 was already in the earlier sweep; on the bus-servo ladder only kp 8 is clearly "
+        "below). Consistency check: the near-weld joint, which should behave like a rigid body, "
+        f"has the same fall/no-fall outcome as the fixed rigid body in "
+        f"{weld_agree['near_weld_vs_rigid_trunk_push']:,} of {n_each:,} pushes, against "
+        f"{weld_agree['near_weld_vs_rigid']:,} for the rigid body as pushed in earlier runs. "
+        f"kp 320 with a 20 N·m limit has the same outcome as kp 320 at 1.5 N·m in "
+        f"{weld_agree['k320_strong_vs_servo_k320']:,} of {n_each:,} pushes, so the 1.5 N·m limit "
+        "decides no fall.",
     ]
     REPORT.write_text("\n".join(L) + "\n")
     summary = dict(
@@ -799,6 +893,13 @@ def analyze(run: Path) -> None:
         reflex_calibration_amended=cal2,
         walking_flags=flags,
         decisions=decisions,
+        post_hoc=dict(
+            note="not pre-registered: reference changed to rigid_trunk_push after seeing the data",
+            vs_rigid_trunk_push={n: list(v) for n, v in vs_fixed.items()},
+            rigid_trunk_push_minus_rigid_by_cell={k: list(v) for k, v in bug_by_cell.items()},
+            outcome_agreement=weld_agree,
+            closes_at_kp_vs_fixed_rigid=closes_fixed,
+        ),
     )
     (run / "summary.json").write_text(json.dumps(summary, indent=2, default=float) + "\n")
     print("\n".join(L))

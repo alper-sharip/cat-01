@@ -132,3 +132,147 @@ What it shows:
 Limits: estimated parameters are marked `est.` in the config. These are rigid-body MuJoCo
 actuator models (no thermal, friction or encoder effects), and the controllers are scripted,
 not learned. A learned (M8+) controller may use a compliant spine differently.
+
+## Spine fixes (MuJoCo, scripted control; pre-registered, with one amendment and one post-hoc reading)
+
+Three follow-ups to the actuator sweep. Config, comparisons and decision rules:
+`experiments/spine_fixes/config.yaml`, committed (3b6b8b5) before any run. Code:
+`scripts/run_spine_fixes.py`, `scripts/calibrate_reflex.py`, `cat01.control.spine_actuators.ReflexServo`.
+Report with every table: [`results/reports/spine_fixes.md`](../results/reports/spine_fixes.md).
+Figure: `results/figures/spine_fixes_survival.png`. Raw data: `results/spine_fixes/20261217-020425/`
+(run from commit ffdcdd8, clean tree). 21 variants × 2,160 pushes on the M7 grid, seeds 0–9.
+Differences are percentage points (pp) of survival with a 95 % paired bootstrap CI.
+
+**Order of events** (it matters for what counts as pre-registered):
+1. Config, code and tests committed. While writing them a bug was found in how the *rigid*
+   model is pushed (below); a diagnostic variant for it went into the config.
+2. Stability pre-check on a tuning seed (`results/spine_fixes_stability/`): every new variant
+   stands and trots at dt 0.002 and 0.001 s; explicit-PD spectral radius 0.32–0.86 using the
+   armature alone as inertia.
+3. Reflex calibration on tuning seeds (≥ 1000). The first run had a bug (the acceleration
+   window was not yet full at the first gait step) and was withdrawn; the corrected run is
+   `results/reflex_calibration/20261217-014951/`.
+4. **Amendment 1**, before any evaluation run: the three pre-registered trigger signals did not
+   separate pushes from normal gait, so two more candidates and a perfect-detector diagnostic
+   were added (4 variants). The original reflex variants were kept unchanged.
+5. One evaluation run. Nothing was rerun or dropped.
+6. **Post-hoc**, after seeing the data: every variant compared against the rigid body with
+   the push bug fixed. Same trials, different reference.
+
+### Fix 1 — mass-normalised pushes: the motor-mass advantage disappears
+
+`TrialSpec.mass_normalised` scales the push by (robot mass ÷ mass of the unmodified model), so
+every variant gets the same velocity change. Gate: with the flag on, the five variants without
+added mass reproduce the earlier sweep exactly, 10,800 of 10,800 trials identical in every
+stored column. Then the +50 g variants (push ×1.036):
+
+| Variant | Fixed impulses (earlier) vs rigid | Mass-normalised vs rigid |
+|---|---|---|
+| XM430-class, locked | +0.2 [−0.3, +0.6] | −2.5 [−3.1, −1.9] |
+| XM430-class, active | +0.6 [+0.0, +1.1] | −1.2 [−1.8, −0.6] |
+| Bus servo kp 8 + 50 g | −0.6 [−1.2, −0.0] | −3.2 [−4.0, −2.5] |
+
+XM430 with vs without its mass: −0.1 [−0.6, +0.2]. kp 8 with vs without the mass:
+−0.2 [−0.6, +0.3]. Both include 0: by the pre-registered rule, mass no longer helps. The
+XM430's earlier "win" was entirely the mass.
+
+### Fix 2 — stiffness: a plateau from kp 40 upward
+
+| Locked spine | Survival | vs rigid (pre-registered) | vs rigid, push bug fixed (post-hoc) |
+|---|---|---|---|
+| kp 8 | 68.0 % | −3.1 [−3.8, −2.4] | −1.3 [−1.9, −0.8] |
+| kp 40 | 69.3 % | −1.8 [−2.3, −1.2] | −0.0 [−0.4, +0.3] |
+| kp 80 | 69.4 % | −1.6 [−2.1, −1.0] | +0.1 [−0.2, +0.6] |
+| kp 160 | 69.4 % | −1.7 [−2.2, −1.1] | +0.0 [−0.3, +0.4] |
+| kp 320 | 69.2 % | −1.9 [−2.5, −1.2] | −0.1 [−0.5, +0.2] |
+| near-weld diagnostic (kp 1000, 20 N·m) | 69.2 % | −1.8 [−2.4, −1.2] | −0.1 [−0.4, +0.2] |
+| kp 320, active | 70.5 % | −0.6 [−1.1, +0.0] | +1.2 [+0.6, +1.7] |
+
+**Pre-registered verdict: the gap to `rigid` does not close.** kp 80, 160, 320 and even a
+near-weld joint all stop 1.6–1.9 pp short; kp 320 is no better than kp 40 (−0.1 [−0.5, +0.3]).
+Raising the torque limit from 1.5 to 20 N·m at kp 320 changed no outcome (2,160 of 2,160 the
+same), so torque is not what limits a locked spine here.
+
+**Why it stops there: the rigid baseline was pushed differently (bug).** The rigid model has no
+front segment, and the code that splits the push between the two body segments then indexes
+the *last* body in the model. So in every earlier rigid run (M7, the actuator sweep) 1.8 % of
+the push force landed on the rear-right shank instead of the trunk. Total force was right;
+the application point was not. With the whole push on the trunk (the pre-registered
+diagnostic `rigid_trunk_push`), the rigid body survives 69.3 %, i.e. −1.7 [−2.3, −1.2] against
+the rigid body as pushed before, and the sign is the same in all 8 state × direction cells.
+That is the size of the plateau. A near-weld joint should behave like a rigid body, and it
+agrees with the fixed rigid body in 2,146 of 2,160 outcomes (2,115 with the old one).
+
+**Post-hoc reading (exploratory, not pre-registered):** against the fixed rigid body the
+locked spine matches it from kp 40 upward, and only kp 8 is clearly worse (−1.3). The active law
+on a stiff spine is the only variant above it (+1.2 [+0.6, +1.7]). This needs a rerun with the
+baseline fixed in the code and the comparison declared in advance before it is a result.
+
+Hardware note (est.): a plain hobby servo reaches stall within a few degrees of error, roughly
+30 N·m/rad for a 1.5 N·m servo, so kp 40 and above probably needs a bus servo with a settable
+position gain. kp 320 reaches 1.5 N·m at 0.27° of error.
+
+### Fix 3 — reflex spine (kp 8, switching to kp 320 for 0.5 s when a push is sensed)
+
+Calibration rule (written first): threshold = 1.5 × the largest value in undisturbed standing,
+trotting and turning (soft and stiff spine, locked and active, 120 runs); pick the signal with
+the best separation (10th percentile of push peaks ÷ largest undisturbed value). Signals are
+noise-free.
+
+| Trigger | Separation | Tuning pushes detected | False triggers (60 undisturbed runs) |
+|---|---|---|---|
+| spine joint speed > 6.911 rad/s | 0.10 | 0 / 288 | — |
+| roll/pitch gyro > 6.074 rad/s | 0.72 | 65 / 288 | — |
+| horizontal accel, 10 ms > 20.76 m/s² (**pre-registered choice**) | 0.78 | 73 / 288 | 0 |
+| horizontal accel, 50 ms > 7.002 m/s² (**amendment 1 choice**) | 1.55 | 272 / 288 | 0 |
+| horizontal accel, 100 ms > 5.81 m/s² | 1.53 | 266 / 288 | — |
+
+Ordinary trotting and turning produce spine speeds, gyro rates and 10 ms accelerations as
+large as most pushes (foot strikes, gait start, the active law moving the spine), so none of
+the three original signals works with a safe threshold. Averaging acceleration over 50 ms
+removes the foot-strike spikes.
+
+Evaluation, locked mode (active mode in the report shows the same pattern):
+
+| Reflex | Pushes detected in time | vs always soft (kp 8) | vs always stiff (kp 320) |
+|---|---|---|---|
+| Pre-registered trigger | 696 / 2,160 (32 %) | +0.5 [+0.1, +0.9] | −0.7 [−1.2, −0.1] |
+| Amendment 1 trigger | 1,323 / 2,160 (61 %); 626 of its 670 falls | +1.0 [+0.6, +1.5] | −0.2 [−0.6, +0.4] |
+| Perfect detector (diagnostic) | 2,160 / 2,160 | +1.0 [+0.5, +1.6] | −0.2 [−0.8, +0.4] |
+
+- The pre-registered reflex is **not a working fix** by its rule: it beats the soft spine but is
+  worse than the always-stiff one, because it misses two pushes in three.
+- The amended reflex **meets all three criteria** (better than soft, not worse than stiff, no
+  falls and no false triggers when walking or turning), and it already does as well as a
+  perfect detector. The pushes it misses are the weak ones that nothing falls from.
+- No false triggers anywhere: 0 in the walking/turning check and 0 before the push in all
+  8,640 reflex push trials with a real trigger.
+- What the reflex does **not** do is beat the always-stiff spine, and in this simulation the
+  soft spine has no walking advantage to protect: always-stiff kp 320 walks and turns the same
+  or slightly better (turning tilt 0.47° vs 0.96°). So here the reflex buys nothing over
+  simply being stiff. It would only earn its complexity if softness helps somewhere this
+  experiment does not look (rough ground, landings, a learned controller).
+
+### Walking and turning side effects
+
+9 runs per variant (3 commands × seeds 0–2 × 8 s). No variant fell and none was flagged by the
+pre-registered thresholds. The locked stiffness ladder matches the rigid body (tilt 3.70–3.75°,
+cost of transport 1.86–1.87, turn rate 0.82–0.83 rad/s for a 0.8 command). The reflex variants
+are identical to the kp 8 servo in every number, as they must be with zero triggers. The
+active law still costs turning on every spine (0.72–0.74 rad/s, turning tilt 3.5–3.9°).
+
+### Deviations from the plan, and what was decided after seeing data
+
+| What | When | Why |
+|---|---|---|
+| `rigid_trunk_push` and `k320_strong` diagnostics added (17 variants, not 15) | Before any run, in the pre-registration commit | The rigid push bug was found while writing the code; the second separates stiffness from the torque limit |
+| First reflex calibration withdrawn and rerun | Before evaluation | Bug in the calibration script (acceleration window not full at the first gait step); threshold moved from 21.63 to 20.76 m/s² |
+| Amendment 1: `reflex2_*` and `reflex_oracle_*` (4 more variants, 21 in total) | After calibration, before evaluation | The pre-registered signals did not separate pushes from gait; decided on tuning-seed data only |
+| Comparison of every variant against `rigid_trunk_push` | **After seeing the evaluation data (post-hoc)** | The bug turned out to be as large as the remaining gap |
+| The rigid push bug is *not* fixed in the default code path | — | Fixing it changes every earlier rigid number; `rigid` still reproduces M7 exactly. Needs a deliberate rerun of M7 and the sweep |
+
+**Limits.** MuJoCo only; scripted control; idealised actuators (no thermal limits, joint
+friction, or backlash on the new variants) and noise-free trigger signals in the world frame;
+detection delay, hold time, armature and the hobby-servo stiffness figure are estimates; the
+walking check is a screen, not a measurement; no correction for multiple comparisons (21
+pre-registered and 10 amendment comparisons). The post-hoc reading is exploratory.

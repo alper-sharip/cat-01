@@ -156,11 +156,11 @@ def read_csv(path: Path) -> list[dict]:
 
 def paired(rows: list[dict], a: str, b: str, **f) -> tuple[float, float, float, int]:
     """Survival of variant ``a`` minus ``b`` on matched pushes: (diff, lo, hi, n)."""
-    sub = [
-        r for r in rows if r["variant"] in (a, b) and all(str(r[k]) == str(v) for k, v in f.items())
+    sub = [  # copies: the pairing helper keys on 'condition', the caller's rows stay as read
+        {**r, "condition": r["variant"]}
+        for r in rows
+        if r["variant"] in (a, b) and all(str(r[k]) == str(v) for k, v in f.items())
     ]
-    for r in sub:
-        r["condition"] = r["variant"]  # the pairing helper keys on 'condition'
     return pa.paired_success_difference(sub, a, b, n_boot=1000)
 
 

@@ -1,0 +1,22 @@
+{
+  "run_name": "spine_fixes",
+  "seed": 0,
+  "configs": {
+    "spine_fixes": "96e18b9f72df71a1",
+    "reflex_calibration": "531acf3ec9890c92",
+    "reflex_calibration_amended": "e1dc136bdd696549",
+    "sweep": "768008e02fed14fe",
+    "push_grid": "f10166c9b49d1df3",
+    "locomotion": "803acd20484d73ba",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-17T10:04:25.380093+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "ffdcdd88e63932e125a18c1db286baf6eaa51eef",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "notes": "mass_normalised=True; evaluation seeds 0-9"
+}

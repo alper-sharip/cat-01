@@ -1,0 +1,1703 @@
+{
+  "run": "20261217-020425",
+  "table": {
+    "rigid": {
+      "variant": "rigid",
+      "label": "Rigid body (no spine joint)",
+      "mode": "rigid",
+      "n": 2160,
+      "survival": 0.7101851851851851,
+      "ci": [
+        0.6906927227973884,
+        0.7289313384093098
+      ],
+      "stand_lateral": 0.5166666666666667,
+      "stand_foreaft": 0.9,
+      "trot": 0.712037037037037,
+      "vs_rigid": [
+        0.0,
+        0.0,
+        0.0,
+        0
+      ],
+      "vs_servo": [
+        0.030555555555555555,
+        0.02361111111111111,
+        0.03796296296296296,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.717148562489299,
+      "trot_cot": 1.8568271398992808,
+      "turn_rate": 0.8265655302111611,
+      "turn_tilt": 0.6159454237801013,
+      "spine_energy": 0.0
+    },
+    "servo_locked": {
+      "variant": "servo_locked",
+      "label": "Bus servo, kp 8 (M7 model)",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6796296296296296,
+      "ci": [
+        0.6596471332967716,
+        0.6989743110825212
+      ],
+      "stand_lateral": 0.49074074074074076,
+      "stand_foreaft": 0.8555555555555555,
+      "trot": 0.6861111111111111,
+      "vs_rigid": [
+        -0.030555555555555555,
+        -0.03796296296296296,
+        -0.02361111111111111,
+        2160
+      ],
+      "vs_servo": [
+        0.0,
+        0.0,
+        0.0,
+        0
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.607631883605334,
+      "trot_cot": 1.8499233480205026,
+      "turn_rate": 0.8510441432878465,
+      "turn_tilt": 0.9562145952934968,
+      "spine_energy": 0.11675940920675537
+    },
+    "servo_stiff": {
+      "variant": "servo_stiff",
+      "label": "Bus servo, kp 40",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6925925925925925,
+      "ci": [
+        0.6728057326198225,
+        0.7116956098074605
+      ],
+      "stand_lateral": 0.5018518518518519,
+      "stand_foreaft": 0.8777777777777778,
+      "trot": 0.6953703703703704,
+      "vs_rigid": [
+        -0.017592592592592594,
+        -0.02315972222222221,
+        -0.012025462962962974,
+        2160
+      ],
+      "vs_servo": [
+        0.012962962962962963,
+        0.00787037037037037,
+        0.018518518518518517,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.748063407143089,
+      "trot_cot": 1.8616370157069333,
+      "turn_rate": 0.8318508180110459,
+      "turn_tilt": 0.5802368036294698,
+      "spine_energy": 0.08157562894274402
+    },
+    "servo_active": {
+      "variant": "servo_active",
+      "label": "Bus servo, kp 8, active (M7 model)",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.6898148148148148,
+      "ci": [
+        0.6699845401691672,
+        0.7089711098192607
+      ],
+      "stand_lateral": 0.5092592592592593,
+      "stand_foreaft": 0.8574074074074074,
+      "trot": 0.6962962962962963,
+      "vs_rigid": [
+        -0.020370370370370372,
+        -0.027314814814814816,
+        -0.013888888888888888,
+        2160
+      ],
+      "vs_servo": [
+        0.010185185185185186,
+        0.005543981481481493,
+        0.01574074074074074,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.239680295817941,
+      "trot_cot": 1.90194651813092,
+      "turn_rate": 0.7382951496108769,
+      "turn_tilt": 3.884932641369666,
+      "spine_energy": 0.19720892941411305
+    },
+    "xm430_no_mass": {
+      "variant": "xm430_no_mass",
+      "label": "Ablation: XM430 without the +25 g",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.687037037037037,
+      "ci": [
+        0.6671641671049108,
+        0.7062457904446621
+      ],
+      "stand_lateral": 0.49444444444444446,
+      "stand_foreaft": 0.8722222222222222,
+      "trot": 0.6907407407407408,
+      "vs_rigid": [
+        -0.023148148148148147,
+        -0.02962962962962963,
+        -0.016666666666666666,
+        2160
+      ],
+      "vs_servo": [
+        0.007407407407407408,
+        0.002777777777777778,
+        0.0125,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.6212391681436693,
+      "trot_cot": 1.8496119210059767,
+      "turn_rate": 0.8331527379071462,
+      "turn_tilt": 0.7097779590659833,
+      "spine_energy": 0.06695926196295134
+    },
+    "xm430": {
+      "variant": "xm430",
+      "label": "XM430-class: 4.1 N\u00b7m, 46 rpm, +25 g each",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6856481481481481,
+      "ci": [
+        0.6657542859725586,
+        0.7048828253575868
+      ],
+      "stand_lateral": 0.4888888888888889,
+      "stand_foreaft": 0.8759259259259259,
+      "trot": 0.6888888888888889,
+      "vs_rigid": [
+        -0.024537037037037038,
+        -0.031018518518518518,
+        -0.018518518518518517,
+        2160
+      ],
+      "vs_servo": [
+        0.0060185185185185185,
+        0.001388888888888889,
+        0.010648148148148148,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.5444265221407143,
+      "trot_cot": 1.7751823334939916,
+      "turn_rate": 0.8339279890665067,
+      "turn_tilt": 0.7255419543670247,
+      "spine_energy": 0.06963679864591914
+    },
+    "xm430_active": {
+      "variant": "xm430_active",
+      "label": "XM430-class, active",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.6976851851851852,
+      "ci": [
+        0.6779800673579233,
+        0.7166883778739273
+      ],
+      "stand_lateral": 0.5148148148148148,
+      "stand_foreaft": 0.8796296296296297,
+      "trot": 0.6981481481481482,
+      "vs_rigid": [
+        -0.0125,
+        -0.018055555555555554,
+        -0.006481481481481481,
+        2160
+      ],
+      "vs_servo": [
+        0.018055555555555554,
+        0.012037037037037037,
+        0.025,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.247701848525601,
+      "trot_cot": 1.8258963011689051,
+      "turn_rate": 0.7235817978497691,
+      "turn_tilt": 3.6116616132194186,
+      "spine_energy": 0.1873831545245225
+    },
+    "servo_plus_mass": {
+      "variant": "servo_plus_mass",
+      "label": "Ablation: bus servo kp 8 + the same 25 g each",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6777777777777778,
+      "ci": [
+        0.6577687659451872,
+        0.6971555501415356
+      ],
+      "stand_lateral": 0.49074074074074076,
+      "stand_foreaft": 0.8537037037037037,
+      "trot": 0.6833333333333333,
+      "vs_rigid": [
+        -0.032407407407407406,
+        -0.04028935185185185,
+        -0.024537037037037038,
+        2160
+      ],
+      "vs_servo": [
+        -0.001851851851851852,
+        -0.006481481481481481,
+        0.0032407407407407406,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.6027658651496686,
+      "trot_cot": 1.7767389199589054,
+      "turn_rate": 0.8502375725114101,
+      "turn_tilt": 0.8363139525705034,
+      "spine_energy": 0.11877753164786899
+    },
+    "servo_k80": {
+      "variant": "servo_k80",
+      "label": "Bus servo, kp 80",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6944444444444444,
+      "ci": [
+        0.6746869858205556,
+        0.7135114848992973
+      ],
+      "stand_lateral": 0.5018518518518519,
+      "stand_foreaft": 0.8814814814814815,
+      "trot": 0.6972222222222222,
+      "vs_rigid": [
+        -0.01574074074074074,
+        -0.021296296296296296,
+        -0.010185185185185186,
+        2160
+      ],
+      "vs_servo": [
+        0.014814814814814815,
+        0.00971064814814816,
+        0.020833333333333332,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.699014062442693,
+      "trot_cot": 1.8551437187993358,
+      "turn_rate": 0.8292336019638312,
+      "turn_tilt": 0.5822356834727367,
+      "spine_energy": 0.06666954866962799
+    },
+    "servo_k160": {
+      "variant": "servo_k160",
+      "label": "Bus servo, kp 160",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6935185185185185,
+      "ci": [
+        0.6737463132434933,
+        0.7126035933300747
+      ],
+      "stand_lateral": 0.5055555555555555,
+      "stand_foreaft": 0.8759259259259259,
+      "trot": 0.6962962962962963,
+      "vs_rigid": [
+        -0.016666666666666666,
+        -0.022222222222222223,
+        -0.011111111111111112,
+        2160
+      ],
+      "vs_servo": [
+        0.013888888888888888,
+        0.008333333333333333,
+        0.019444444444444445,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.732600628921423,
+      "trot_cot": 1.8586393628525448,
+      "turn_rate": 0.8261530623632262,
+      "turn_tilt": 0.4631784888790564,
+      "spine_energy": 0.06529486165925236
+    },
+    "servo_k320": {
+      "variant": "servo_k320",
+      "label": "Bus servo, kp 320",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6916666666666667,
+      "ci": [
+        0.6718652437185123,
+        0.7107875345624856
+      ],
+      "stand_lateral": 0.5055555555555555,
+      "stand_foreaft": 0.8759259259259259,
+      "trot": 0.6925925925925925,
+      "vs_rigid": [
+        -0.018518518518518517,
+        -0.024537037037037038,
+        -0.0125,
+        2160
+      ],
+      "vs_servo": [
+        0.012037037037037037,
+        0.006481481481481481,
+        0.018055555555555554,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.754727168529335,
+      "trot_cot": 1.867546776096459,
+      "turn_rate": 0.8251638351268239,
+      "turn_tilt": 0.469488628983257,
+      "spine_energy": 0.06544475553367003
+    },
+    "servo_k320_active": {
+      "variant": "servo_k320_active",
+      "label": "Bus servo, kp 320, active",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.7046296296296296,
+      "ci": [
+        0.6850405212961946,
+        0.7234921550327934
+      ],
+      "stand_lateral": 0.5259259259259259,
+      "stand_foreaft": 0.8796296296296297,
+      "trot": 0.7064814814814815,
+      "vs_rigid": [
+        -0.005555555555555556,
+        -0.011111111111111112,
+        0.0,
+        2160
+      ],
+      "vs_servo": [
+        0.025,
+        0.018518518518518517,
+        0.03195601851851851,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.3898716635757555,
+      "trot_cot": 1.8628724068551026,
+      "turn_rate": 0.7346276313322851,
+      "turn_tilt": 3.465947843269848,
+      "spine_energy": 0.07661627688897195
+    },
+    "near_weld": {
+      "variant": "near_weld",
+      "label": "Diagnostic: near-weld joint, kp 1000, 20 N\u00b7m (not hardware)",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6921296296296297,
+      "ci": [
+        0.6723354767182308,
+        0.7112415836359098
+      ],
+      "stand_lateral": 0.5055555555555555,
+      "stand_foreaft": 0.8740740740740741,
+      "trot": 0.6944444444444444,
+      "vs_rigid": [
+        -0.018055555555555554,
+        -0.024074074074074074,
+        -0.012037037037037037,
+        2160
+      ],
+      "vs_servo": [
+        0.0125,
+        0.006944444444444444,
+        0.018518518518518517,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.7148511578051853,
+      "trot_cot": 1.8561142270286428,
+      "turn_rate": 0.82407798091717,
+      "turn_tilt": 0.4631631214761529,
+      "spine_energy": 0.02897939892356236
+    },
+    "k320_strong": {
+      "variant": "k320_strong",
+      "label": "Diagnostic: kp 320 with a 20 N\u00b7m limit (not hardware)",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6916666666666667,
+      "ci": [
+        0.6718652437185123,
+        0.7107875345624856
+      ],
+      "stand_lateral": 0.5055555555555555,
+      "stand_foreaft": 0.8759259259259259,
+      "trot": 0.6925925925925925,
+      "vs_rigid": [
+        -0.018518518518518517,
+        -0.024537037037037038,
+        -0.0125,
+        2160
+      ],
+      "vs_servo": [
+        0.012037037037037037,
+        0.006481481481481481,
+        0.018055555555555554,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.754727168529335,
+      "trot_cot": 1.867546776096459,
+      "turn_rate": 0.8251638351268239,
+      "turn_tilt": 0.469488628983257,
+      "spine_energy": 0.06544475553367003
+    },
+    "reflex_locked": {
+      "variant": "reflex_locked",
+      "label": "Reflex servo, kp 8 -> 320 when pushed",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6847222222222222,
+      "ci": [
+        0.6648144778303583,
+        0.703974069353502
+      ],
+      "stand_lateral": 0.4925925925925926,
+      "stand_foreaft": 0.8666666666666667,
+      "trot": 0.6898148148148148,
+      "vs_rigid": [
+        -0.02546296296296296,
+        -0.03287037037037037,
+        -0.018969907407407418,
+        2160
+      ],
+      "vs_servo": [
+        0.005092592592592593,
+        0.001388888888888889,
+        0.008796296296296297,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.607631883605334,
+      "trot_cot": 1.8499233480205026,
+      "turn_rate": 0.8510441432878465,
+      "turn_tilt": 0.9562145952934968,
+      "spine_energy": 0.11675940920675537
+    },
+    "reflex_active": {
+      "variant": "reflex_active",
+      "label": "Reflex servo, kp 8 -> 320 when pushed, active",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.6944444444444444,
+      "ci": [
+        0.6746869858205556,
+        0.7135114848992973
+      ],
+      "stand_lateral": 0.5092592592592593,
+      "stand_foreaft": 0.8666666666666667,
+      "trot": 0.700925925925926,
+      "vs_rigid": [
+        -0.01574074074074074,
+        -0.022222222222222223,
+        -0.008796296296296297,
+        2160
+      ],
+      "vs_servo": [
+        0.014814814814814815,
+        0.008796296296296297,
+        0.020833333333333332,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.239680295817941,
+      "trot_cot": 1.90194651813092,
+      "turn_rate": 0.7382951496108769,
+      "turn_tilt": 3.884932641369666,
+      "spine_energy": 0.19720892941411305
+    },
+    "rigid_trunk_push": {
+      "variant": "rigid_trunk_push",
+      "label": "Diagnostic: rigid body, whole push on the trunk",
+      "mode": "rigid",
+      "n": 2160,
+      "survival": 0.6930555555555555,
+      "ci": [
+        0.673276011451972,
+        0.7121496130484535
+      ],
+      "stand_lateral": 0.5055555555555555,
+      "stand_foreaft": 0.8777777777777778,
+      "trot": 0.6944444444444444,
+      "vs_rigid": [
+        -0.01712962962962963,
+        -0.022685185185185187,
+        -0.011574074074074073,
+        2160
+      ],
+      "vs_servo": [
+        0.013425925925925926,
+        0.00787037037037037,
+        0.019444444444444445,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.717148562489299,
+      "trot_cot": 1.8568271398992808,
+      "turn_rate": 0.8265655302111611,
+      "turn_tilt": 0.6159454237801013,
+      "spine_energy": 0.0
+    },
+    "reflex2_locked": {
+      "variant": "reflex2_locked",
+      "label": "Reflex servo, re-calibrated trigger (amendment)",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6898148148148148,
+      "ci": [
+        0.6699845401691672,
+        0.7089711098192607
+      ],
+      "stand_lateral": 0.4925925925925926,
+      "stand_foreaft": 0.8796296296296297,
+      "trot": 0.6935185185185185,
+      "vs_rigid": [
+        -0.020370370370370372,
+        -0.02638888888888889,
+        -0.014351851851851852,
+        2160
+      ],
+      "vs_servo": [
+        0.010185185185185186,
+        0.005555555555555556,
+        0.014826388888888879,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.607631883605334,
+      "trot_cot": 1.8499233480205026,
+      "turn_rate": 0.8510441432878465,
+      "turn_tilt": 0.9562145952934968,
+      "spine_energy": 0.11675940920675537
+    },
+    "reflex2_active": {
+      "variant": "reflex2_active",
+      "label": "Reflex servo, re-calibrated trigger (amendment), active",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.700462962962963,
+      "ci": [
+        0.6808036152368059,
+        0.7194105224338997
+      ],
+      "stand_lateral": 0.5148148148148148,
+      "stand_foreaft": 0.8814814814814815,
+      "trot": 0.7027777777777777,
+      "vs_rigid": [
+        -0.009722222222222222,
+        -0.016203703703703703,
+        -0.0032407407407407406,
+        2160
+      ],
+      "vs_servo": [
+        0.020833333333333332,
+        0.013888888888888888,
+        0.027777777777777776,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.239680295817941,
+      "trot_cot": 1.90194651813092,
+      "turn_rate": 0.7382951496108769,
+      "turn_tilt": 3.884932641369666,
+      "spine_energy": 0.19720892941411305
+    },
+    "reflex_oracle_locked": {
+      "variant": "reflex_oracle_locked",
+      "label": "Diagnostic: reflex servo with a perfect push detector (not hardware)",
+      "mode": "locked",
+      "n": 2160,
+      "survival": 0.6893518518518519,
+      "ci": [
+        0.6695144212530255,
+        0.7085169466622601
+      ],
+      "stand_lateral": 0.48703703703703705,
+      "stand_foreaft": 0.8796296296296297,
+      "trot": 0.6953703703703704,
+      "vs_rigid": [
+        -0.020833333333333332,
+        -0.026851851851851852,
+        -0.014814814814814815,
+        2160
+      ],
+      "vs_servo": [
+        0.009722222222222222,
+        0.004629629629629629,
+        0.01574074074074074,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.607631883605334,
+      "trot_cot": 1.8499233480205026,
+      "turn_rate": 0.8510441432878465,
+      "turn_tilt": 0.9562145952934968,
+      "spine_energy": 0.11675940920675537
+    },
+    "reflex_oracle_active": {
+      "variant": "reflex_oracle_active",
+      "label": "Diagnostic: reflex servo with a perfect push detector, active (not hardware)",
+      "mode": "active",
+      "n": 2160,
+      "survival": 0.700462962962963,
+      "ci": [
+        0.6808036152368059,
+        0.7194105224338997
+      ],
+      "stand_lateral": 0.512962962962963,
+      "stand_foreaft": 0.8814814814814815,
+      "trot": 0.7037037037037037,
+      "vs_rigid": [
+        -0.009722222222222222,
+        -0.016203703703703703,
+        -0.003703703703703704,
+        2160
+      ],
+      "vs_servo": [
+        0.020833333333333332,
+        0.013888888888888888,
+        0.027777777777777776,
+        2160
+      ],
+      "loco_falls": 0,
+      "trot_tilt": 3.239680295817941,
+      "trot_cot": 1.90194651813092,
+      "turn_rate": 0.7382951496108769,
+      "turn_tilt": 3.884932641369666,
+      "spine_energy": 0.19720892941411305
+    }
+  },
+  "reproduction": {
+    "columns": [
+      "fell",
+      "max_displacement"
+    ],
+    "variants": {
+      "rigid": {
+        "trials": 2160,
+        "reference_trials": 2160,
+        "identical": 2160,
+        "identical_in_every_shared_column": 2160,
+        "scale_min": 1.0,
+        "scale_max": 1.0
+      },
+      "servo_locked": {
+        "trials": 2160,
+        "reference_trials": 2160,
+        "identical": 2160,
+        "identical_in_every_shared_column": 2160,
+        "scale_min": 1.0,
+        "scale_max": 1.0
+      },
+      "servo_stiff": {
+        "trials": 2160,
+        "reference_trials": 2160,
+        "identical": 2160,
+        "identical_in_every_shared_column": 2160,
+        "scale_min": 1.0,
+        "scale_max": 1.0
+      },
+      "servo_active": {
+        "trials": 2160,
+        "reference_trials": 2160,
+        "identical": 2160,
+        "identical_in_every_shared_column": 2160,
+        "scale_min": 1.0,
+        "scale_max": 1.0
+      },
+      "xm430_no_mass": {
+        "trials": 2160,
+        "reference_trials": 2160,
+        "identical": 2160,
+        "identical_in_every_shared_column": 2160,
+        "scale_min": 1.0,
+        "scale_max": 1.0
+      }
+    },
+    "mismatches": [],
+    "trials": 10800,
+    "identical": 10800,
+    "passed": true
+  },
+  "fix1_mass": {
+    "fixed_impulse_vs_rigid": {
+      "xm430": [
+        0.001851851851851852,
+        -0.002777777777777778,
+        0.006481481481481481,
+        2160
+      ],
+      "xm430_active": [
+        0.005555555555555556,
+        0.0,
+        0.011111111111111112,
+        2160
+      ],
+      "servo_plus_mass": [
+        -0.0060185185185185185,
+        -0.011574074074074073,
+        -0.000462962962962963,
+        2160
+      ]
+    },
+    "xm430": {
+      "push_scale": 1.0361532899493853,
+      "outcome_changed": 57,
+      "survival_fixed_impulse": 0.712037037037037
+    },
+    "xm430_active": {
+      "push_scale": 1.0361532899493853,
+      "outcome_changed": 45,
+      "survival_fixed_impulse": 0.7157407407407408
+    },
+    "servo_plus_mass": {
+      "push_scale": 1.0361532899493853,
+      "outcome_changed": 61,
+      "survival_fixed_impulse": 0.7041666666666667
+    }
+  },
+  "comparisons": {
+    "fix1_mass": [
+      {
+        "a": "xm430",
+        "b": "rigid",
+        "diff": -0.024537037037037038,
+        "lo": -0.031018518518518518,
+        "hi": -0.018518518518518517,
+        "n": 2160
+      },
+      {
+        "a": "xm430",
+        "b": "xm430_no_mass",
+        "diff": -0.001388888888888889,
+        "lo": -0.005555555555555556,
+        "hi": 0.0023148148148148147,
+        "n": 2160
+      },
+      {
+        "a": "xm430_active",
+        "b": "rigid",
+        "diff": -0.0125,
+        "lo": -0.018055555555555554,
+        "hi": -0.006481481481481481,
+        "n": 2160
+      },
+      {
+        "a": "servo_plus_mass",
+        "b": "servo_locked",
+        "diff": -0.001851851851851852,
+        "lo": -0.006481481481481481,
+        "hi": 0.0032407407407407406,
+        "n": 2160
+      },
+      {
+        "a": "servo_plus_mass",
+        "b": "rigid",
+        "diff": -0.032407407407407406,
+        "lo": -0.04028935185185185,
+        "hi": -0.024537037037037038,
+        "n": 2160
+      }
+    ],
+    "fix2_stiffness": [
+      {
+        "a": "servo_k80",
+        "b": "rigid",
+        "diff": -0.01574074074074074,
+        "lo": -0.021296296296296296,
+        "hi": -0.010185185185185186,
+        "n": 2160
+      },
+      {
+        "a": "servo_k160",
+        "b": "rigid",
+        "diff": -0.016666666666666666,
+        "lo": -0.022222222222222223,
+        "hi": -0.011111111111111112,
+        "n": 2160
+      },
+      {
+        "a": "servo_k320",
+        "b": "rigid",
+        "diff": -0.018518518518518517,
+        "lo": -0.024537037037037038,
+        "hi": -0.0125,
+        "n": 2160
+      },
+      {
+        "a": "near_weld",
+        "b": "rigid",
+        "diff": -0.018055555555555554,
+        "lo": -0.024074074074074074,
+        "hi": -0.012037037037037037,
+        "n": 2160
+      },
+      {
+        "a": "servo_k320",
+        "b": "servo_stiff",
+        "diff": -0.000925925925925926,
+        "lo": -0.0046412037037036925,
+        "hi": 0.002777777777777778,
+        "n": 2160
+      },
+      {
+        "a": "near_weld",
+        "b": "servo_k320",
+        "diff": 0.000462962962962963,
+        "lo": -0.002777777777777778,
+        "hi": 0.003703703703703704,
+        "n": 2160
+      },
+      {
+        "a": "k320_strong",
+        "b": "servo_k320",
+        "diff": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n": 2160
+      },
+      {
+        "a": "k320_strong",
+        "b": "rigid",
+        "diff": -0.018518518518518517,
+        "lo": -0.024537037037037038,
+        "hi": -0.0125,
+        "n": 2160
+      },
+      {
+        "a": "servo_k320_active",
+        "b": "servo_k320",
+        "diff": 0.012962962962962963,
+        "lo": 0.007407407407407408,
+        "hi": 0.018067129629629617,
+        "n": 2160
+      },
+      {
+        "a": "servo_k320_active",
+        "b": "rigid",
+        "diff": -0.005555555555555556,
+        "lo": -0.011111111111111112,
+        "hi": 0.0,
+        "n": 2160
+      }
+    ],
+    "fix3_reflex": [
+      {
+        "a": "reflex_locked",
+        "b": "servo_locked",
+        "diff": 0.005092592592592593,
+        "lo": 0.001388888888888889,
+        "hi": 0.008796296296296297,
+        "n": 2160
+      },
+      {
+        "a": "reflex_locked",
+        "b": "servo_k320",
+        "diff": -0.006944444444444444,
+        "lo": -0.0125,
+        "hi": -0.001388888888888889,
+        "n": 2160
+      },
+      {
+        "a": "reflex_locked",
+        "b": "rigid",
+        "diff": -0.02546296296296296,
+        "lo": -0.03287037037037037,
+        "hi": -0.018969907407407418,
+        "n": 2160
+      },
+      {
+        "a": "reflex_active",
+        "b": "servo_active",
+        "diff": 0.004629629629629629,
+        "lo": 0.000925925925925926,
+        "hi": 0.008796296296296297,
+        "n": 2160
+      },
+      {
+        "a": "reflex_active",
+        "b": "servo_k320_active",
+        "diff": -0.010185185185185186,
+        "lo": -0.01528935185185184,
+        "hi": -0.004629629629629629,
+        "n": 2160
+      }
+    ],
+    "fix3_amended": [
+      {
+        "a": "reflex2_locked",
+        "b": "servo_locked",
+        "diff": 0.010185185185185186,
+        "lo": 0.005555555555555556,
+        "hi": 0.014826388888888879,
+        "n": 2160
+      },
+      {
+        "a": "reflex2_locked",
+        "b": "servo_k320",
+        "diff": -0.001851851851851852,
+        "lo": -0.006481481481481481,
+        "hi": 0.003703703703703704,
+        "n": 2160
+      },
+      {
+        "a": "reflex2_locked",
+        "b": "rigid",
+        "diff": -0.020370370370370372,
+        "lo": -0.02638888888888889,
+        "hi": -0.014351851851851852,
+        "n": 2160
+      },
+      {
+        "a": "reflex2_active",
+        "b": "servo_active",
+        "diff": 0.010648148148148148,
+        "lo": 0.005555555555555556,
+        "hi": 0.01574074074074074,
+        "n": 2160
+      },
+      {
+        "a": "reflex2_active",
+        "b": "servo_k320_active",
+        "diff": -0.004166666666666667,
+        "lo": -0.008796296296296297,
+        "hi": 0.000925925925925926,
+        "n": 2160
+      }
+    ],
+    "fix3_oracle": [
+      {
+        "a": "reflex_oracle_locked",
+        "b": "servo_locked",
+        "diff": 0.009722222222222222,
+        "lo": 0.004629629629629629,
+        "hi": 0.01574074074074074,
+        "n": 2160
+      },
+      {
+        "a": "reflex_oracle_locked",
+        "b": "servo_k320",
+        "diff": -0.0023148148148148147,
+        "lo": -0.00787037037037037,
+        "hi": 0.003703703703703704,
+        "n": 2160
+      },
+      {
+        "a": "reflex_oracle_locked",
+        "b": "rigid",
+        "diff": -0.020833333333333332,
+        "lo": -0.026851851851851852,
+        "hi": -0.014814814814814815,
+        "n": 2160
+      },
+      {
+        "a": "reflex_oracle_active",
+        "b": "servo_active",
+        "diff": 0.010648148148148148,
+        "lo": 0.004166666666666667,
+        "hi": 0.017141203703703693,
+        "n": 2160
+      },
+      {
+        "a": "reflex_oracle_active",
+        "b": "servo_k320_active",
+        "diff": -0.004166666666666667,
+        "lo": -0.009259259259259259,
+        "hi": 0.000462962962962963,
+        "n": 2160
+      }
+    ],
+    "diagnostics": [
+      {
+        "a": "rigid_trunk_push",
+        "b": "rigid",
+        "diff": -0.01712962962962963,
+        "lo": -0.022685185185185187,
+        "hi": -0.011574074074074073,
+        "n": 2160
+      }
+    ]
+  },
+  "spine_load": {
+    "servo_locked": {
+      "median_peak_torque": 0.38033301041566697,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.001388888888888889,
+      "median_peak_deflection_deg": 2.0743025654003784
+    },
+    "servo_stiff": {
+      "median_peak_torque": 0.504167387314576,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.041666666666666664,
+      "median_peak_deflection_deg": 0.5709174483784369
+    },
+    "servo_active": {
+      "median_peak_torque": 0.45137559583310627,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.001851851851851852,
+      "median_peak_deflection_deg": 4.7381742280046755
+    },
+    "xm430_no_mass": {
+      "median_peak_torque": 0.4983973584012929,
+      "max_peak_torque": 3.2446786301207116,
+      "torque_limit": 4.1,
+      "share_at_torque_limit": 0.0,
+      "median_peak_deflection_deg": 0.6707043988892694
+    },
+    "xm430": {
+      "median_peak_torque": 0.5153548352144033,
+      "max_peak_torque": 3.4370968913615787,
+      "torque_limit": 4.1,
+      "share_at_torque_limit": 0.0,
+      "median_peak_deflection_deg": 0.6926344406157244
+    },
+    "xm430_active": {
+      "median_peak_torque": 0.9024132296665762,
+      "max_peak_torque": 3.6430626004916595,
+      "torque_limit": 4.1,
+      "share_at_torque_limit": 0.0,
+      "median_peak_deflection_deg": 3.386494233281124
+    },
+    "servo_plus_mass": {
+      "median_peak_torque": 0.39307904125011217,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.001388888888888889,
+      "median_peak_deflection_deg": 2.144445974534679
+    },
+    "servo_k80": {
+      "median_peak_torque": 0.5647366742567195,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.07546296296296297,
+      "median_peak_deflection_deg": 0.3203588042998754
+    },
+    "servo_k160": {
+      "median_peak_torque": 0.6356153607354665,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.13055555555555556,
+      "median_peak_deflection_deg": 0.18022527523635745
+    },
+    "servo_k320": {
+      "median_peak_torque": 0.7105150984691906,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.18981481481481483,
+      "median_peak_deflection_deg": 0.10026407617493041
+    },
+    "servo_k320_active": {
+      "median_peak_torque": 1.5,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.9365740740740741,
+      "median_peak_deflection_deg": 3.1760004136435773
+    },
+    "near_weld": {
+      "median_peak_torque": 0.8950787426879128,
+      "max_peak_torque": 20.0,
+      "torque_limit": 20.0,
+      "share_at_torque_limit": 0.015277777777777777,
+      "median_peak_deflection_deg": 0.037639887510950265
+    },
+    "k320_strong": {
+      "median_peak_torque": 0.7105150984691906,
+      "max_peak_torque": 20.0,
+      "torque_limit": 20.0,
+      "share_at_torque_limit": 0.001388888888888889,
+      "median_peak_deflection_deg": 0.10026407617493041
+    },
+    "reflex_locked": {
+      "median_peak_torque": 0.4630733495106362,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.2972222222222222,
+      "median_peak_deflection_deg": 1.5073166538620812
+    },
+    "reflex_active": {
+      "median_peak_torque": 0.5089838716008248,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.3300925925925926,
+      "median_peak_deflection_deg": 3.95982379053773
+    },
+    "reflex2_locked": {
+      "median_peak_torque": 1.5,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.5356481481481481,
+      "median_peak_deflection_deg": 1.1282137540302468
+    },
+    "reflex2_active": {
+      "median_peak_torque": 1.5,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.6337962962962963,
+      "median_peak_deflection_deg": 3.613609760498604
+    },
+    "reflex_oracle_locked": {
+      "median_peak_torque": 1.5,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 0.5449074074074074,
+      "median_peak_deflection_deg": 0.9412389981317102
+    },
+    "reflex_oracle_active": {
+      "median_peak_torque": 1.5,
+      "max_peak_torque": 1.5,
+      "torque_limit": 1.5,
+      "share_at_torque_limit": 1.0,
+      "median_peak_deflection_deg": 3.1699996049190506
+    }
+  },
+  "reflex": {
+    "reflex_locked": {
+      "pushes": 2160,
+      "detected_in_window": 696,
+      "detected_ever": 705,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          0,
+          240
+        ],
+        "0.9": [
+          13,
+          240
+        ],
+        "1.2": [
+          23,
+          240
+        ],
+        "1.5": [
+          72,
+          240
+        ],
+        "1.8": [
+          91,
+          240
+        ],
+        "2.1": [
+          98,
+          240
+        ],
+        "2.4": [
+          94,
+          240
+        ],
+        "3.0": [
+          135,
+          240
+        ],
+        "4.0": [
+          170,
+          240
+        ]
+      },
+      "falls": 681,
+      "falls_detected_in_window": 390,
+      "median_time_to_stiff_s": 0.018000000000000016,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    },
+    "reflex_active": {
+      "pushes": 2160,
+      "detected_in_window": 705,
+      "detected_ever": 718,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          1,
+          240
+        ],
+        "0.9": [
+          10,
+          240
+        ],
+        "1.2": [
+          28,
+          240
+        ],
+        "1.5": [
+          73,
+          240
+        ],
+        "1.8": [
+          90,
+          240
+        ],
+        "2.1": [
+          92,
+          240
+        ],
+        "2.4": [
+          98,
+          240
+        ],
+        "3.0": [
+          143,
+          240
+        ],
+        "4.0": [
+          170,
+          240
+        ]
+      },
+      "falls": 660,
+      "falls_detected_in_window": 394,
+      "median_time_to_stiff_s": 0.018000000000000016,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    },
+    "reflex2_locked": {
+      "pushes": 2160,
+      "detected_in_window": 1323,
+      "detected_ever": 1338,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          2,
+          240
+        ],
+        "0.9": [
+          87,
+          240
+        ],
+        "1.2": [
+          95,
+          240
+        ],
+        "1.5": [
+          145,
+          240
+        ],
+        "1.8": [
+          174,
+          240
+        ],
+        "2.1": [
+          181,
+          240
+        ],
+        "2.4": [
+          182,
+          240
+        ],
+        "3.0": [
+          217,
+          240
+        ],
+        "4.0": [
+          240,
+          240
+        ]
+      },
+      "falls": 670,
+      "falls_detected_in_window": 626,
+      "median_time_to_stiff_s": 0.03400000000000003,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    },
+    "reflex2_active": {
+      "pushes": 2160,
+      "detected_in_window": 1353,
+      "detected_ever": 1369,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          6,
+          240
+        ],
+        "0.9": [
+          90,
+          240
+        ],
+        "1.2": [
+          101,
+          240
+        ],
+        "1.5": [
+          161,
+          240
+        ],
+        "1.8": [
+          173,
+          240
+        ],
+        "2.1": [
+          181,
+          240
+        ],
+        "2.4": [
+          187,
+          240
+        ],
+        "3.0": [
+          214,
+          240
+        ],
+        "4.0": [
+          240,
+          240
+        ]
+      },
+      "falls": 647,
+      "falls_detected_in_window": 610,
+      "median_time_to_stiff_s": 0.03400000000000003,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    },
+    "reflex_oracle_locked": {
+      "pushes": 2160,
+      "detected_in_window": 2160,
+      "detected_ever": 2160,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          240,
+          240
+        ],
+        "0.9": [
+          240,
+          240
+        ],
+        "1.2": [
+          240,
+          240
+        ],
+        "1.5": [
+          240,
+          240
+        ],
+        "1.8": [
+          240,
+          240
+        ],
+        "2.1": [
+          240,
+          240
+        ],
+        "2.4": [
+          240,
+          240
+        ],
+        "3.0": [
+          240,
+          240
+        ],
+        "4.0": [
+          240,
+          240
+        ]
+      },
+      "falls": 671,
+      "falls_detected_in_window": 671,
+      "median_time_to_stiff_s": 0.010000000000000009,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    },
+    "reflex_oracle_active": {
+      "pushes": 2160,
+      "detected_in_window": 2160,
+      "detected_ever": 2160,
+      "detected_in_window_by_impulse": {
+        "0.6": [
+          240,
+          240
+        ],
+        "0.9": [
+          240,
+          240
+        ],
+        "1.2": [
+          240,
+          240
+        ],
+        "1.5": [
+          240,
+          240
+        ],
+        "1.8": [
+          240,
+          240
+        ],
+        "2.1": [
+          240,
+          240
+        ],
+        "2.4": [
+          240,
+          240
+        ],
+        "3.0": [
+          240,
+          240
+        ],
+        "4.0": [
+          240,
+          240
+        ]
+      },
+      "falls": 647,
+      "falls_detected_in_window": 647,
+      "median_time_to_stiff_s": 0.010000000000000009,
+      "pre_push_false_triggers": 0,
+      "stiff_at_push": 0,
+      "walking_false_triggers": 0,
+      "walking_runs": 9,
+      "walking_stiff_s": 0.0
+    }
+  },
+  "reflex_calibration": {
+    "signal": "accel_h",
+    "threshold": 20.76,
+    "source_run": "results/reflex_calibration/20261217-014951"
+  },
+  "reflex_calibration_amended": {
+    "signal": "accel_h_50ms",
+    "threshold": 7.002,
+    "source_run": "results/reflex_calibration/20261217-015706"
+  },
+  "walking_flags": {
+    "servo_locked": [],
+    "servo_stiff": [],
+    "servo_active": [],
+    "xm430_no_mass": [],
+    "xm430": [],
+    "xm430_active": [],
+    "servo_plus_mass": [],
+    "servo_k80": [],
+    "servo_k160": [],
+    "servo_k320": [],
+    "servo_k320_active": [],
+    "near_weld": [],
+    "k320_strong": [],
+    "reflex_locked": [],
+    "reflex_active": [],
+    "reflex2_locked": [],
+    "reflex2_active": [],
+    "reflex_oracle_locked": [],
+    "reflex_oracle_active": []
+  },
+  "decisions": {
+    "fix1_reproduction_passed": true,
+    "fix1_mass_no_longer_helps": true,
+    "fix2_closes_at_kp": null,
+    "fix2_near_weld_closes": false,
+    "fix2_verdict": "The gap does not close: neither kp 80, 160 or 320 nor the near-weld diagnostic reaches the rigid body. Stiffness alone does not close the gap in this model.",
+    "fix3_criteria": {
+      "(i) better than always-soft kp 8": true,
+      "(ii) not worse than always-stiff kp 320": false,
+      "(iii) no falls and no false triggers when walking/turning": true
+    },
+    "fix3_working_fix": false,
+    "fix3_amended_criteria": {
+      "(i) better than always-soft kp 8": true,
+      "(ii) not worse than always-stiff kp 320": true,
+      "(iii) no falls and no false triggers when walking/turning": true
+    },
+    "fix3_amended_working_fix": true,
+    "fix3_oracle_as_good_as_always_stiff": true
+  },
+  "post_hoc": {
+    "note": "not pre-registered: reference changed to rigid_trunk_push after seeing the data",
+    "vs_rigid_trunk_push": {
+      "rigid": [
+        0.01712962962962963,
+        0.011574074074074073,
+        0.022685185185185187,
+        2160
+      ],
+      "servo_locked": [
+        -0.013425925925925926,
+        -0.019444444444444445,
+        -0.00787037037037037,
+        2160
+      ],
+      "servo_stiff": [
+        -0.000462962962962963,
+        -0.004166666666666667,
+        0.0032407407407407406,
+        2160
+      ],
+      "servo_active": [
+        -0.0032407407407407406,
+        -0.008796296296296297,
+        0.0023148148148148147,
+        2160
+      ],
+      "xm430_no_mass": [
+        -0.0060185185185185185,
+        -0.010185185185185186,
+        -0.001388888888888889,
+        2160
+      ],
+      "xm430": [
+        -0.007407407407407408,
+        -0.012037037037037037,
+        -0.0023148148148148147,
+        2160
+      ],
+      "xm430_active": [
+        0.004629629629629629,
+        -0.000925925925925926,
+        0.010185185185185186,
+        2160
+      ],
+      "servo_plus_mass": [
+        -0.015277777777777777,
+        -0.02175925925925926,
+        -0.008796296296296297,
+        2160
+      ],
+      "servo_k80": [
+        0.001388888888888889,
+        -0.0023148148148148147,
+        0.005555555555555556,
+        2160
+      ],
+      "servo_k160": [
+        0.000462962962962963,
+        -0.002777777777777778,
+        0.003703703703703704,
+        2160
+      ],
+      "servo_k320": [
+        -0.001388888888888889,
+        -0.004629629629629629,
+        0.001851851851851852,
+        2160
+      ],
+      "servo_k320_active": [
+        0.011574074074074073,
+        0.0060185185185185185,
+        0.01712962962962963,
+        2160
+      ],
+      "near_weld": [
+        -0.000925925925925926,
+        -0.004166666666666667,
+        0.0023148148148148147,
+        2160
+      ],
+      "k320_strong": [
+        -0.001388888888888889,
+        -0.004629629629629629,
+        0.001851851851851852,
+        2160
+      ],
+      "reflex_locked": [
+        -0.008333333333333333,
+        -0.013888888888888888,
+        -0.002777777777777778,
+        2160
+      ],
+      "reflex_active": [
+        0.001388888888888889,
+        -0.004166666666666667,
+        0.007407407407407408,
+        2160
+      ],
+      "reflex2_locked": [
+        -0.0032407407407407406,
+        -0.007407407407407408,
+        0.000925925925925926,
+        2160
+      ],
+      "reflex2_active": [
+        0.007407407407407408,
+        0.000925925925925926,
+        0.01343749999999999,
+        2160
+      ],
+      "reflex_oracle_locked": [
+        -0.003703703703703704,
+        -0.009259259259259259,
+        0.001388888888888889,
+        2160
+      ],
+      "reflex_oracle_active": [
+        0.007407407407407408,
+        0.001388888888888889,
+        0.013425925925925926,
+        2160
+      ]
+    },
+    "rigid_trunk_push_minus_rigid_by_cell": {
+      "stand left": [
+        -0.014814814814814815,
+        -0.03333333333333333,
+        -0.003703703703703704,
+        270
+      ],
+      "stand right": [
+        -0.007407407407407408,
+        -0.018518518518518517,
+        0.0,
+        270
+      ],
+      "stand forward": [
+        -0.014814814814814815,
+        -0.02962962962962963,
+        -0.003703703703703704,
+        270
+      ],
+      "stand backward": [
+        -0.02962962962962963,
+        -0.05555555555555555,
+        -0.011111111111111112,
+        270
+      ],
+      "trot left": [
+        -0.007407407407407408,
+        -0.018518518518518517,
+        0.0,
+        270
+      ],
+      "trot right": [
+        -0.014814814814814815,
+        -0.02962962962962963,
+        -0.003703703703703704,
+        270
+      ],
+      "trot forward": [
+        -0.018518518518518517,
+        -0.037037037037037035,
+        -0.003703703703703704,
+        270
+      ],
+      "trot backward": [
+        -0.02962962962962963,
+        -0.05185185185185185,
+        -0.011111111111111112,
+        270
+      ]
+    },
+    "outcome_agreement": {
+      "near_weld_vs_rigid_trunk_push": 2146,
+      "near_weld_vs_rigid": 2115,
+      "k320_strong_vs_servo_k320": 2160
+    },
+    "closes_at_kp_vs_fixed_rigid": 40
+  }
+}

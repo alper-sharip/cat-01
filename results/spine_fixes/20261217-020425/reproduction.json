@@ -1,0 +1,52 @@
+{
+  "columns": [
+    "fell",
+    "max_displacement"
+  ],
+  "variants": {
+    "rigid": {
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical": 2160,
+      "identical_in_every_shared_column": 2160,
+      "scale_min": 1.0,
+      "scale_max": 1.0
+    },
+    "servo_locked": {
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical": 2160,
+      "identical_in_every_shared_column": 2160,
+      "scale_min": 1.0,
+      "scale_max": 1.0
+    },
+    "servo_stiff": {
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical": 2160,
+      "identical_in_every_shared_column": 2160,
+      "scale_min": 1.0,
+      "scale_max": 1.0
+    },
+    "servo_active": {
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical": 2160,
+      "identical_in_every_shared_column": 2160,
+      "scale_min": 1.0,
+      "scale_max": 1.0
+    },
+    "xm430_no_mass": {
+      "trials": 2160,
+      "reference_trials": 2160,
+      "identical": 2160,
+      "identical_in_every_shared_column": 2160,
+      "scale_min": 1.0,
+      "scale_max": 1.0
+    }
+  },
+  "mismatches": [],
+  "trials": 10800,
+  "identical": 10800,
+  "passed": true
+}
