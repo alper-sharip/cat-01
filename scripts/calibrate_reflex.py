@@ -55,11 +55,15 @@ def undisturbed(args) -> dict:
     env.model.geom_friction[:, 0] = float(np.random.default_rng(seed).uniform(0.6, 1.0))
     ctl = ScriptedController(env.spec, mode, load_yaml(LOC))
     s, T = env.reset(), env.control_dt
+    # Log from the reset so the acceleration windows are already full when the excluded
+    # settle ends, exactly as a reflex servo (which senses from t = 0) would see them.
+    # (The first calibration run started the log after the settle; the half-filled window
+    # then turned the first gait step into a spurious acceleration spike.)
+    env.signal_log = []
     for _ in range(int(round(settle / T))):
         s = env.step(ctl.compute(s, Command(), T))
-    env.signal_log = []
     reflex = env.spine_actuators[0] if env._sensing else None
-    trig0 = reflex.triggers if reflex else 0
+    trig0, stiff0 = (reflex.triggers, reflex.stiff_time) if reflex else (0, 0.0)
     command, fell = Command(vx=cmd["vx"], yaw_rate=cmd["yaw_rate"]), False
     for _ in range(int(round(secs / T))):
         s = env.step(ctl.compute(s, command, T))
@@ -67,6 +71,7 @@ def undisturbed(args) -> dict:
             fell = True
             break
     log = np.array(env.signal_log)
+    log = log[log[:, 0] >= settle - 1e-9]  # drop the excluded settle
     row = dict(spine=name, mode=v["mode"], command=cmd["label"], seed=seed, fell=fell)
     for i, sig in enumerate(SIGNALS):  # every signal the env computes, candidate or not
         k = int(np.argmax(log[:, i + 1]))
@@ -74,7 +79,7 @@ def undisturbed(args) -> dict:
         row[f"t_max_{sig}"] = float(log[k, 0])
     row["finite"] = bool(np.isfinite(log).all())
     row["reflex_triggers"] = (reflex.triggers - trig0) if reflex else 0
-    row["reflex_stiff_s"] = reflex.stiff_time if reflex else 0.0
+    row["reflex_stiff_s"] = (reflex.stiff_time - stiff0) if reflex else 0.0
     return row
 
 
