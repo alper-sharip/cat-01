@@ -1,0 +1,5 @@
+# Written by scripts/calibrate_reflex.py from tuning seeds only. Do not edit by hand.
+# Rule: experiments/spine_fixes/config.yaml -> reflex_calibration. Run: 20261217-013247
+signal: accel_h
+threshold: 21.63   # 1.5 x largest undisturbed value (14.4221)
+source_run: results/reflex_calibration/20261217-013247

@@ -1,0 +1,19 @@
+{
+  "run_name": "reflex_calibration",
+  "seed": 1000,
+  "configs": {
+    "spine_fixes": "75ce97f77ec85b1e",
+    "push_grid": "f10166c9b49d1df3",
+    "locomotion": "803acd20484d73ba",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-17T09:32:47.183683+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "3b6b8b5dfa7723321aaeb7f71ae89b8a800357af",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "notes": "tuning seeds only; writes experiments/spine_fixes/reflex_calibration.yaml"
+}

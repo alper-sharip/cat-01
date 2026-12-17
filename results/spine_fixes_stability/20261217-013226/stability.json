@@ -1,0 +1,267 @@
+{
+  "passed": true,
+  "spectral_radius": {
+    "servo_k80": {
+      "kp": 80,
+      "kd": 0.6364,
+      "rho_armature_only": 0.8633886726150627,
+      "rho_with_link_inertia": 0.9206508920548708
+    },
+    "servo_k160": {
+      "kp": 160,
+      "kd": 0.9,
+      "rho_armature_only": 0.8000000000000002,
+      "rho_with_link_inertia": 0.8857044859428954
+    },
+    "servo_k320": {
+      "kp": 320,
+      "kd": 1.2728,
+      "rho_armature_only": 0.7006282894659622,
+      "rho_with_link_inertia": 0.8337842227356297
+    },
+    "servo_k320_active": {
+      "kp": 320,
+      "kd": 1.2728,
+      "rho_armature_only": 0.7006282894659622,
+      "rho_with_link_inertia": 0.8337842227356297
+    },
+    "near_weld": {
+      "kp": 1000,
+      "kd": 2.25,
+      "rho_armature_only": 0.31622776601683794,
+      "rho_with_link_inertia": 0.6791031519941738
+    },
+    "k320_strong": {
+      "kp": 320,
+      "kd": 1.2728,
+      "rho_armature_only": 0.7006282894659622,
+      "rho_with_link_inertia": 0.8337842227356297
+    },
+    "reflex_locked": {
+      "kp": 320,
+      "kd": 1.2728,
+      "rho_armature_only": 0.7006282894659622,
+      "rho_with_link_inertia": 0.8337842227356297
+    },
+    "reflex_active": {
+      "kp": 320,
+      "kd": 1.2728,
+      "rho_armature_only": 0.7006282894659622,
+      "rho_with_link_inertia": 0.8337842227356297
+    }
+  },
+  "skipped": [
+    "reflex_locked: not calibrated yet, only the forced-switching case ran",
+    "reflex_active: not calibrated yet, only the forced-switching case ran"
+  ],
+  "cases": [
+    {
+      "variant": "servo_k80",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 4.66095607255099e-05,
+      "stand_max_spine_deg": 0.08855681258232967,
+      "trot_max_spine_deg": 0.3704240673004778,
+      "peak_spine_torque": 0.7498219936943455,
+      "trot_speed": 0.14928682967286663,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k80",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 4.62333076566425e-05,
+      "stand_max_spine_deg": 0.08855801891895079,
+      "trot_max_spine_deg": 0.3577556360998486,
+      "peak_spine_torque": 0.7303881669342198,
+      "trot_speed": 0.14851650295808314,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k160",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 2.0372882936636968e-05,
+      "stand_max_spine_deg": 0.044191734190044664,
+      "trot_max_spine_deg": 0.2281920530080175,
+      "peak_spine_torque": 0.8880405210075187,
+      "trot_speed": 0.14944797106237104,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k160",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 2.0198216413971987e-05,
+      "stand_max_spine_deg": 0.04419223110643399,
+      "trot_max_spine_deg": 0.2323320254383165,
+      "peak_spine_torque": 0.8553740765071105,
+      "trot_speed": 0.14794830633828554,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k320",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.477744787657328e-06,
+      "stand_max_spine_deg": 0.022073862552429355,
+      "trot_max_spine_deg": 0.13840838934464042,
+      "peak_spine_torque": 0.9319613252691428,
+      "trot_speed": 0.1479907690397776,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k320",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.393903636366205e-06,
+      "stand_max_spine_deg": 0.022074087310774013,
+      "trot_max_spine_deg": 0.13542026441731925,
+      "peak_spine_torque": 0.9012667391166427,
+      "trot_speed": 0.14857055267075778,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k320_active",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.477744787437069e-06,
+      "stand_max_spine_deg": 0.022073862552428814,
+      "trot_max_spine_deg": 1.4840681062350098,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.1456370012116884,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "servo_k320_active",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.393903636362523e-06,
+      "stand_max_spine_deg": 0.02207408731077481,
+      "trot_max_spine_deg": 1.0602877064137526,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.14644037577420718,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "near_weld",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 2.879236329783745e-06,
+      "stand_max_spine_deg": 0.007058815210993194,
+      "trot_max_spine_deg": 0.04521657095563485,
+      "peak_spine_torque": 1.0437461253041138,
+      "trot_speed": 0.14867516617771714,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "near_weld",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 2.853212464535605e-06,
+      "stand_max_spine_deg": 0.007058881617584005,
+      "trot_max_spine_deg": 0.04592216404685901,
+      "peak_spine_torque": 0.9459072592486484,
+      "trot_speed": 0.14848761753899245,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "k320_strong",
+      "dt": 0.002,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.477744787657328e-06,
+      "stand_max_spine_deg": 0.022073862552429355,
+      "trot_max_spine_deg": 0.13840838934464042,
+      "peak_spine_torque": 0.9319613252691428,
+      "trot_speed": 0.1479907690397776,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "k320_strong",
+      "dt": 0.001,
+      "forced_toggle_s": 0.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 9.393903636366205e-06,
+      "stand_max_spine_deg": 0.022074087310774013,
+      "trot_max_spine_deg": 0.13542026441731925,
+      "peak_spine_torque": 0.9012667391166427,
+      "trot_speed": 0.14857055267075778,
+      "reflex_triggers": null
+    },
+    {
+      "variant": "reflex_locked",
+      "dt": 0.002,
+      "forced_toggle_s": 1.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 1.2244540391773076,
+      "stand_max_spine_deg": 0.736563883126427,
+      "trot_max_spine_deg": 1.0292832808516523,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.1487205484675206,
+      "reflex_triggers": 8
+    },
+    {
+      "variant": "reflex_locked",
+      "dt": 0.001,
+      "forced_toggle_s": 1.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 1.2051886868932102,
+      "stand_max_spine_deg": 0.7363719766096576,
+      "trot_max_spine_deg": 0.966831141243404,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.14877488595409702,
+      "reflex_triggers": 8
+    },
+    {
+      "variant": "reflex_active",
+      "dt": 0.002,
+      "forced_toggle_s": 1.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 1.2244540391773215,
+      "stand_max_spine_deg": 0.7365638831264245,
+      "trot_max_spine_deg": 1.0369360021352725,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.1467853215455506,
+      "reflex_triggers": 8
+    },
+    {
+      "variant": "reflex_active",
+      "dt": 0.001,
+      "forced_toggle_s": 1.0,
+      "fell": false,
+      "finite": true,
+      "stand_last_second_max_spine_speed": 1.2051886868932216,
+      "stand_max_spine_deg": 0.7363719766096604,
+      "trot_max_spine_deg": 1.3364594831354961,
+      "peak_spine_torque": 1.5,
+      "trot_speed": 0.14670724441064967,
+      "reflex_triggers": 8
+    }
+  ]
+}
