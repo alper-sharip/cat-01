@@ -39,3 +39,10 @@ These results are about **this scripted active controller** in **simulation**. T
 don't show that an active spine can't help; they show that a naive reactive one
 doesn't help much, and that a compliant spine joint has a stability cost that any
 controller must first pay back.
+
+### Spine actuator sweep (exploratory, after M7)
+
+Choosing among realistic spine motors changes push survival by at most ~1.5 pp at equal mass;
+spine stiffness (kp 8 → 40) accounts for nearly all of it, and +50 g of body mass matters more
+than any motor property tested. No motor closes the locked-vs-rigid gap at equal mass. See
+`docs/experiments.md` → "Spine actuator sweep".

@@ -100,3 +100,35 @@ Config: `experiments/disturbance_recovery/config.yaml`. Code:
 | Push at front-segment CoM | Split across segments ≈ at whole-robot CoM | Applying it to one segment would favour one spine condition |
 | Magnitudes as impulse relative to m·√(g·h) | Absolute impulse in N·s (the scale m·√(g·h) = 1.49 N·s is noted) | Same robot mass in every condition, so normalising changes nothing |
 | Experiment 2's controller ladder (offsets → reactive → learned) | Only the reactive scripted controller so far | Learned controllers are M9 |
+
+## Spine actuator sweep (MuJoCo, scripted control; exploratory)
+
+Question: does the *kind* of spine motor change push recovery? 13 variants
+(`experiments/spine_actuators/config.yaml`: bus servo at kp 8 and kp 40, with 0.5° gear play,
+an XM430-class servo, a series-elastic actuator, a backdrivable BLDC/QDD at two stiffnesses, a
+passive spring, each locked or with the M7 active law) on the exact M7 push grid and seeds
+(2,160 paired pushes each). Models live in `src/cat01/control/spine_actuators.py`. Report:
+`results/reports/actuator_sweep.md`; raw data: `results/actuator_sweep/20261216-201239/`.
+Not pre-registered. Four ablation rows were added after seeing the first results.
+
+What it shows:
+
+1. **Stiffness is the lever, the motor type is not.** At kp 8, the bus servo, the same servo
+   with 0.5° backlash and a backdrivable BLDC are indistinguishable (−3.1 pp vs rigid). At
+   kp 40, bus servo, BLDC and SEA all land around −1.7 pp. Backlash, reflected inertia
+   (0.0002–0.0094 kg·m²), damping (kd 0.45 vs 0.6), torque limit and elastic vs stiff
+   transmission made no difference we could resolve. That fits M7's measurement that the spine
+   never needs more than 0.39 N·m or 1.6 rad/s.
+2. **The apparent XM430 win is a mass effect.** The XM430-class variant matched the rigid body
+   (+0.2 pp). Removing its extra 50 g dropped it to −2.3 pp. Adding the same 50 g to the cheap
+   kp 8 servo lifted it by +2.5 pp. Pushes are fixed impulses, so 3.6 % more mass means a
+   smaller velocity change per push. Any hardware comparison must be mass-matched (or pushes
+   scaled by mass) before it says anything about the motor.
+3. **Active control adds about 0.5–1 pp** on every motor, and on every motor it costs turning
+   (yaw rate 0.72–0.74 vs 0.83–0.85 rad/s commanded 0.8; turning tilt RMS about 3.5° vs about
+   0.7°). This is the same naive-turn-assist problem seen in M7.
+4. Nothing fell during undisturbed walking or turning with any variant (9/9 each).
+
+Limits: estimated parameters are marked `est.` in the config. These are rigid-body MuJoCo
+actuator models (no thermal, friction or encoder effects), and the controllers are scripted,
+not learned. A learned (M8+) controller may use a compliant spine differently.

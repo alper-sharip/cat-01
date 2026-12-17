@@ -218,6 +218,10 @@ def analyze(run: Path) -> None:
             ms=8,
             capsize=3,
             lw=1.6,
+            mew=2,
+            mfc="white"
+            if sweep[r["variant"]].get("extra_mass_per_motor")
+            else MODE_COLOR[r["mode"]],
         )
     ax.axvline(0, color=MODE_COLOR["rigid"], lw=1.5)
     ax.text(
@@ -235,15 +239,29 @@ def analyze(run: Path) -> None:
                 [], [], color=MODE_COLOR[m], marker=MODE_MARK[m], ls="", ms=8, label=f"spine {m}"
             )
             for m in ("locked", "active")
+        ]
+        + [
+            Line2D(
+                [],
+                [],
+                color="#555",
+                marker="o",
+                mfc="white",
+                mew=2,
+                ls="",
+                ms=8,
+                label="hollow: carries +50 g of motor mass",
+            )
         ],
         frameon=False,
         fontsize=9,
         loc="lower right",
     )
     ax.set_title(
-        "Which spine hardware recovers from pushes best? MuJoCo, scripted control, "
-        f"{table[0]['n']} pushes per variant",
+        "Push survival by spine hardware, relative to a rigid body\n"
+        f"MuJoCo, scripted control, {table[0]['n']} identical pushes per variant",
         fontsize=10,
+        loc="left",
     )
     fig.tight_layout()
     fig.savefig(REPO_ROOT / "results" / "figures" / "actuator_sweep_survival.png", dpi=150)
@@ -258,7 +276,13 @@ def analyze(run: Path) -> None:
         f"`results/actuator_sweep/{run.name}/`. Variants and every estimated parameter: "
         "`experiments/spine_actuators/config.yaml` (written before the run). Same "
         f"{table[0]['n']} pushes per variant as Milestone 7 (same seeds), so differences are "
-        "paired. Legs are identical in every variant. Outcome: did not fall.*",
+        "paired. Legs are identical in every variant. Outcome: did not fall. Rows starting "
+        "'Ablation' are post-hoc (added after seeing the sweep). Interpretation: "
+        "`docs/experiments.md`, section 'Spine actuator sweep'.*",
+        "",
+        "**Read this first:** pushes are fixed impulses, so extra mass alone lowers the velocity "
+        "a push causes. Variants that carry motor mass (XM430-class and the '+ 25 g' ablation) "
+        "are not mass-matched with the rest: compare motors at equal mass.",
         "",
         "![actuator sweep](../figures/actuator_sweep_survival.png)",
         "",
