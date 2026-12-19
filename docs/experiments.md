@@ -372,3 +372,9 @@ of 8 sampled runs, motor variants 108 of 108).
 Limits: MuJoCo only; scripted control; idealised actuators; gains, backlash and reflected
 inertia are estimates; the rated-torque check is a proxy for heating; the AKE40 is modelled
 without its driver and at half its rated voltage.
+
+Erratum (found while writing up, after the run): the "17-20" USD price recorded for the
+Feetech STS3215 in `experiments/spine_motors/config.yaml` comes from listings of the 7.4 V
+version; the 12 V version's price was not confirmed. The config is left as pre-registered.
+Price was only the last tie-break and the STS3215 was not in that tie, so the verdict is
+unaffected.
