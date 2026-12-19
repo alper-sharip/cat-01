@@ -317,3 +317,58 @@ per 1,000. It answers "does an actively controlled spine help push recovery at a
 qualified yes, for sideways pushes, when the spine is stiff. It is not H1's original
 criterion (critical impulse), and the same active law still slows and destabilises turning.
 Limits as before: MuJoCo only, scripted control, idealised actuators, estimated parameters.
+
+## Turning fix (tuning seeds) and real-motor comparison (pre-registered, fresh seeds 30–49)
+
+### Turning fix: the turn assist is switched off (active law v2)
+
+The first active law bent the spine into a commanded turn (`k_turn = 0.3`). On tuning seeds
+(`experiments/turning_fix/config.yaml`, `results/turning_fix/`):
+
+- The turn assist was the whole cause of the turning penalty: turn rate 0.735 vs 0.833 rad/s
+  for a 0.8 command and tilt 3.5° vs 0.7°. With `k_turn = 0` the active spine turns like the
+  locked one (0.832 rad/s, 0.68°). The sideways-motion term is harmless.
+- Hypothesis tested and rejected: the feet were placed as if the body were straight. A
+  spine-aware foot placement (`GaitGenerator.spine_aware`) made it slightly worse (0.707).
+  Bending the other way wobbled just as much, and even a 2.6° bend tripled the tilt. So with
+  this gait the bend itself is the problem. Why is not established.
+- Dose test with the rule written first: every non-zero `k_turn` (0.05–0.30) failed it.
+- **`k_turn` is now 0** (`configs/spine_conditions.yaml`). Push trials command no turn, so no
+  push result changes (288 of 288 sampled trials identical apart from the recorded gain).
+- Confirmed on evaluation seeds 30–34 (T1 in the motor run): PASSED. Active vs locked on the
+  same servo: 0.834 vs 0.836 and 0.823 vs 0.824 rad/s, tilt never higher.
+
+### Which spine motor works best?
+
+Six purchasable motors with datasheet torque, speed and mass, all with the active law v2 at
+kp 40 (`experiments/spine_motors/config.yaml`, commit 03c9663, pushed before the run).
+Run `results/spine_motors/20261218-214903/`; report `results/reports/spine_motors.md`.
+4,320 fair (mass-normalised) pushes per motor, 2,160 as-built (fixed-impulse) pushes, and
+25 walking/turning runs per motor.
+
+- **Four motors are indistinguishable on fair pushes**, all above the rigid body: XC330-T288
+  +1.1 pp [+0.7, +1.5], AKE40-6 +0.9 [+0.5, +1.4], XL430-W250 +0.9 [+0.5, +1.3], XM430-W350
+  +0.9 [+0.5, +1.3]. This is the third set of fresh seeds on which a kp 40 active spine beats
+  the rigid body by about one point.
+- **Feetech STS3215: +0.8 [+0.4, +1.2].** By the rule it falls just outside the top group
+  (−0.3 [−0.7, −0.05] against the leader). Post-hoc: against the XL430 the difference is
+  −0.16 pp (22 vs 29 discordant pushes), i.e. nothing. Its 0.9° gear play is an estimate.
+- **XL330-M288 is disqualified**: it survives fewer pushes than the rigid body
+  (−0.6 [−1.0, −0.1]), hits its 0.52 N·m limit in 87 % of pushes and trots at 107 % of its
+  rated torque. The spine needs about 1 N·m of peak torque at kp 40 (median push peak
+  0.9 N·m), more than the 0.39 N·m measured at kp 8 in M7.
+- **As built, weight dominates**: with fixed impulses the heavy AKE40-6 (+166 g) scores +6.7 pp
+  and the XM430 (+50 g) +2.7, while the light XC330 (−68 g) scores −1.5. That is the robot's
+  mass, not the motor; ballast would do the same.
+- Walking and turning: no falls with any motor; turn rate 0.83 rad/s for all; trotting energy
+  within 5 % of each other.
+- **Verdict by the pre-registered rules: Dynamixel XL430-W250-T** (top group, within 2 % of the
+  lowest trotting energy, cheapest of those). It is also the servo already in the mass budget.
+
+New default spine: kp 40, kd 0.45 (`configs/simulation.yaml: actuators.spine`). Everything up
+to M7 is pinned to the old gains and still reproduces (M7 240 of 240 sampled trials, M5/M6 8
+of 8 sampled runs, motor variants 108 of 108).
+
+Limits: MuJoCo only; scripted control; idealised actuators; gains, backlash and reflected
+inertia are estimates; the rated-torque check is a proxy for heating; the AKE40 is modelled
+without its driver and at half its rated voltage.

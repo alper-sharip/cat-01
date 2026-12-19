@@ -56,6 +56,8 @@ def main() -> int:
         fall_tilt_deg=sim["mujoco"]["fall_tilt_deg"],
         kp=sim["actuators"]["kp"],
         kd=sim["actuators"]["kd"],
+        spine_kp=float(env.kp[0]),
+        spine_kd=float(env.kd[0]),
         stall=env.stall.tolist(),
         vmax=env.vmax.tolist(),
         legs=dict(

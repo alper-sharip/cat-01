@@ -1,0 +1,20 @@
+{
+  "run_name": "spine_motors",
+  "seed": 0,
+  "configs": {
+    "spine_motors": "8b8b4bad946a6be2",
+    "push_grid": "f10166c9b49d1df3",
+    "locomotion": "803acd20484d73ba",
+    "spine_conditions": "7bf5d1e22efe55a4",
+    "simulation": "af2d3f052e5e93d1"
+  },
+  "created_utc": "2026-12-19T05:49:03.641008+00:00",
+  "cat01_version": "0.3.0.dev0",
+  "git": {
+    "commit": "03c96633667b617cee92cb437c348ab5d4411244",
+    "dirty": false
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "notes": "active law v2; rigid push on the trunk"
+}

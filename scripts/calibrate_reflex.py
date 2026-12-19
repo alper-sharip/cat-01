@@ -50,7 +50,7 @@ def undisturbed(args) -> dict:
     name, cmd, seed, settle, secs = args
     v = load_spine_variants()[name]
     mode = CONDITION[v["mode"]]
-    env = Cat01MujocoEnv(mode)
+    env = Cat01MujocoEnv(mode, legacy_spine_gains=True)
     env.use_spine_variant(v)
     env.model.geom_friction[:, 0] = float(np.random.default_rng(seed).uniform(0.6, 1.0))
     ctl = ScriptedController(env.spec, mode, load_yaml(LOC))

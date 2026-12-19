@@ -38,6 +38,8 @@
  "fall_tilt_deg": 60.0,
  "kp": 8.0,
  "kd": 0.2,
+ "spine_kp": 40.0,
+ "spine_kd": 0.45,
  "stall": [
   1.5,
   1.5,
@@ -135,7 +137,7 @@
   }
  },
  "active_gains": {
-  "k_turn": 0.3,
+  "k_turn": 0.0,
   "k_lat": -0.3,
   "k_pitch_rate": 0.0,
   "tau_filter": 0.05

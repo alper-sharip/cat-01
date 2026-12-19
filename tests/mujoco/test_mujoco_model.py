@@ -78,3 +78,30 @@ def test_trot_tracks_commanded_speed():
         s = e.step(ctl.compute(s, Command(vx=0.15), e.control_dt))
         assert not e.fallen(s)
     assert (e.com()[0] - x0) / (s.t - t0) == pytest.approx(0.15, rel=0.15)
+
+
+def test_default_spine_is_stiff_and_legacy_restores_the_m7_gains():
+    new, old = Cat01MujocoEnv("active"), Cat01MujocoEnv("active", legacy_spine_gains=True)
+    assert list(new.kp[:2]) == [40.0, 40.0] and list(new.kd[:2]) == [0.45, 0.45]
+    assert list(old.kp[:2]) == [8.0, 8.0] and list(old.kd[:2]) == [0.2, 0.2]
+    assert (new.kp[2:] == 8.0).all() and (old.kp[2:] == 8.0).all()  # legs unchanged
+
+
+def test_default_spine_equals_the_kp40_servo_variant():
+    """The default env is the `servo_stiff_active` hardware from the experiments."""
+    from cat01.config import REPO_ROOT, load_yaml
+    from cat01.control.controller import ScriptedController
+    from cat01.control.spine_variants import load_spine_variants
+    from cat01.locomotion.gait import Command
+
+    loc = load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
+    a, b = Cat01MujocoEnv("active"), Cat01MujocoEnv("active", legacy_spine_gains=True)
+    b.use_spine_variant(load_spine_variants()["servo_stiff_active"])
+    out = []
+    for env in (a, b):
+        ctl = ScriptedController(env.spec, "active", loc)
+        s = env.reset()
+        for _ in range(100):
+            s = env.step(ctl.compute(s, Command(vx=0.2), env.control_dt))
+        out.append(env.data.qpos.copy())
+    np.testing.assert_allclose(out[0], out[1], atol=1e-9)

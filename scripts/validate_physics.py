@@ -25,7 +25,7 @@ LOC = load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
 
 
 def check_mass(spec) -> dict:
-    env = Cat01MujocoEnv("active")
+    env = Cat01MujocoEnv("active", legacy_spine_gains=True)
     m = env.model
     out = {"total_model": float(m.body_mass.sum()), "total_spec": spec.total_mass}
     for link in ("rear_segment", "front_segment", "front_left_thigh", "front_left_shank"):
@@ -46,7 +46,7 @@ def free_fall() -> dict:
     by the integrator's known first-order error g t dt / 2; (b) must match to
     round-off — that is the real test of the gravity/mass implementation.
     """
-    env = Cat01MujocoEnv("active")
+    env = Cat01MujocoEnv("active", legacy_spine_gains=True)
     env.reset(height=0.5)
     z0, dt = env.com()[2], env.dt
     err_cont = err_disc = 0.0
@@ -71,7 +71,7 @@ def stand(condition: str, timestep: float | None = None, armature: float | None 
     cfg = load_yaml(SIM_CONFIG)
     if armature is not None:
         cfg["actuators"]["armature"] = armature
-    env = Cat01MujocoEnv(condition, sim_cfg=cfg, timestep=timestep)
+    env = Cat01MujocoEnv(condition, sim_cfg=cfg, timestep=timestep, legacy_spine_gains=True)
     s = env.reset()
     tgt = env.default_pose()
     h, tilt, tau = [], [], []
@@ -97,7 +97,7 @@ def trot(condition="locked", vx=0.15, timestep=None, armature=None, secs=8.0) ->
     cfg = load_yaml(SIM_CONFIG)
     if armature is not None:
         cfg["actuators"]["armature"] = armature
-    env = Cat01MujocoEnv(condition, sim_cfg=cfg, timestep=timestep)
+    env = Cat01MujocoEnv(condition, sim_cfg=cfg, timestep=timestep, legacy_spine_gains=True)
     ctl = ScriptedController(env.spec, condition, LOC)
     s = env.reset()
     T = env.control_dt
@@ -122,7 +122,7 @@ def trot(condition="locked", vx=0.15, timestep=None, armature=None, secs=8.0) ->
 
 def segment_clearance() -> dict:
     """Exact (MuJoCo) box-box distance at every combination of spine limits."""
-    env = Cat01MujocoEnv("active")
+    env = Cat01MujocoEnv("active", legacy_spine_gains=True)
     yaw_j, pitch_j = env.spec.spine_joints
     boxes = env.geoms["boxes"]
     worst = math.inf

@@ -1,0 +1,597 @@
+{
+  "run": "20261218-214903",
+  "motors": {
+    "m_xl430": {
+      "label": "Dynamixel XL430-W250-T",
+      "datasheet": {
+        "stall_Nm": 1.5,
+        "no_load_rpm": 61,
+        "mass_g": 57.2,
+        "rated_Nm": 0.3,
+        "price_usd": "45-70",
+        "source": "emanual.robotis.com/docs/en/dxl/x/xl430-w250 ; rated = 20 % of stall (ROBOTIS estimate)",
+        "note": "the baseline servo already in the mass budget"
+      },
+      "mass_change_g": 0.0,
+      "robot_mass_kg": 1.383,
+      "fair_survival": 0.705787037037037,
+      "fair_ci": [
+        0.6920201830352668,
+        0.7191882201587818
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": 0.009259259259259259,
+        "ci": [
+          0.005324074074074074,
+          0.013194444444444444
+        ],
+        "seed_cluster_ci": [
+          0.005787037037037037,
+          0.013194444444444443
+        ],
+        "a_survived_b_fell": 58,
+        "b_survived_a_fell": 18,
+        "mcnemar_p": 4.713242239575157e-06,
+        "seeds_a_ahead": 16,
+        "seeds_b_ahead": 1,
+        "seeds": 20
+      },
+      "built_survival": 0.7347222222222223,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": 0.009259259259259259,
+        "ci": [
+          0.003703703703703704,
+          0.014814814814814815
+        ],
+        "seed_cluster_ci": [
+          0.0037037037037037034,
+          0.01574074074074074
+        ],
+        "a_survived_b_fell": 30,
+        "b_survived_a_fell": 10,
+        "mcnemar_p": 0.0022214337732293643,
+        "seeds_a_ahead": 8,
+        "seeds_b_ahead": 1,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.2893734892879323,
+      "trot_cot": 1.87871396321465,
+      "trot_energy_per_m": 25.488944443144693,
+      "trot_spine_torque_rms": 0.10911707052554709,
+      "turn_rate": 0.8281786521443475,
+      "turn_tilt": 0.7039259594601304,
+      "push_peak_torque_median": 0.8829617718546025,
+      "push_share_at_torque_limit": 0.05416666666666667,
+      "load_vs_rated": 0.3637235684184903,
+      "disqualified": [],
+      "vs_leader": {
+        "n": 4320,
+        "diff": -0.001851851851851852,
+        "ci": [
+          -0.004629629629629629,
+          0.000925925925925926
+        ],
+        "seed_cluster_ci": [
+          -0.003935185185185186,
+          0.00023148148148148146
+        ],
+        "a_survived_b_fell": 15,
+        "b_survived_a_fell": 23,
+        "mcnemar_p": 0.2558750795433298,
+        "seeds_a_ahead": 4,
+        "seeds_b_ahead": 10,
+        "seeds": 20
+      }
+    },
+    "m_sts3215": {
+      "label": "Feetech STS3215 (12 V)",
+      "datasheet": {
+        "stall_Nm": 2.94,
+        "no_load_rpm": 45,
+        "mass_g": 55,
+        "rated_Nm": 0.98,
+        "price_usd": "17-20",
+        "source": "waveshare.com/st3215-servo.htm ; dfrobot.com/product-2962.html (30 kg\u00b7cm stall, 10 kg\u00b7cm rated)",
+        "note": "backlash 0.9 deg est. (servodatabase.com backlash-to-range ratio)"
+      },
+      "mass_change_g": -4.0,
+      "robot_mass_kg": 1.379,
+      "fair_survival": 0.7041666666666667,
+      "fair_ci": [
+        0.6903795652558836,
+        0.7175909764956921
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": 0.007638888888888889,
+        "ci": [
+          0.003703703703703704,
+          0.011574074074074073
+        ],
+        "seed_cluster_ci": [
+          0.003240740740740741,
+          0.011805555555555554
+        ],
+        "a_survived_b_fell": 53,
+        "b_survived_a_fell": 20,
+        "mcnemar_p": 0.00014163707253552724,
+        "seeds_a_ahead": 16,
+        "seeds_b_ahead": 3,
+        "seeds": 20
+      },
+      "built_survival": 0.7314814814814815,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": 0.0060185185185185185,
+        "ci": [
+          0.000925925925925926,
+          0.011574074074074073
+        ],
+        "seed_cluster_ci": [
+          0.0,
+          0.011574074074074073
+        ],
+        "a_survived_b_fell": 24,
+        "b_survived_a_fell": 11,
+        "mcnemar_p": 0.040959591511636986,
+        "seeds_a_ahead": 7,
+        "seeds_b_ahead": 3,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.1718170717177094,
+      "trot_cot": 1.9437370748845695,
+      "trot_energy_per_m": 26.294855711667708,
+      "trot_spine_torque_rms": 0.1351429872394058,
+      "turn_rate": 0.8290098340045533,
+      "turn_tilt": 0.925690896190392,
+      "push_peak_torque_median": 0.9711232853120169,
+      "push_share_at_torque_limit": 0.0016203703703703703,
+      "load_vs_rated": 0.13790100738714878,
+      "disqualified": [],
+      "vs_leader": {
+        "n": 4320,
+        "diff": -0.003472222222222222,
+        "ci": [
+          -0.006712962962962963,
+          -0.000462962962962963
+        ],
+        "seed_cluster_ci": [
+          -0.006712962962962962,
+          -0.00023148148148148146
+        ],
+        "a_survived_b_fell": 17,
+        "b_survived_a_fell": 32,
+        "mcnemar_p": 0.04438416098714981,
+        "seeds_a_ahead": 3,
+        "seeds_b_ahead": 12,
+        "seeds": 20
+      }
+    },
+    "m_xc330": {
+      "label": "Dynamixel XC330-T288-T",
+      "datasheet": {
+        "stall_Nm": 1.0,
+        "no_load_rpm": 71,
+        "mass_g": 23,
+        "rated_Nm": 0.2,
+        "price_usd": "about 100",
+        "source": "emanual.robotis.com/docs/en/dxl/x/xc330-t288 ; rated = 20 % of stall (ROBOTIS estimate)",
+        "note": "small and light, metal gears"
+      },
+      "mass_change_g": -68.0,
+      "robot_mass_kg": 1.3150000000000002,
+      "fair_survival": 0.7076388888888889,
+      "fair_ci": [
+        0.6938954277364657,
+        0.7210133885346948
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": 0.011111111111111112,
+        "ci": [
+          0.006944444444444444,
+          0.015277777777777777
+        ],
+        "seed_cluster_ci": [
+          0.0076388888888888895,
+          0.014583333333333332
+        ],
+        "a_survived_b_fell": 67,
+        "b_survived_a_fell": 19,
+        "mcnemar_p": 1.9409574271727466e-07,
+        "seeds_a_ahead": 16,
+        "seeds_b_ahead": 0,
+        "seeds": 20
+      },
+      "built_survival": 0.7101851851851851,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": -0.015277777777777777,
+        "ci": [
+          -0.02175925925925926,
+          -0.009259259259259259
+        ],
+        "seed_cluster_ci": [
+          -0.022685185185185187,
+          -0.007407407407407407
+        ],
+        "a_survived_b_fell": 7,
+        "b_survived_a_fell": 40,
+        "mcnemar_p": 1.0709118214435875e-06,
+        "seeds_a_ahead": 1,
+        "seeds_b_ahead": 9,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.3943880956886665,
+      "trot_cot": 2.009801554679995,
+      "trot_energy_per_m": 25.926741525605145,
+      "trot_spine_torque_rms": 0.10925675843091813,
+      "turn_rate": 0.8258782739975203,
+      "turn_tilt": 0.616224058831642,
+      "push_peak_torque_median": 0.8976471832687932,
+      "push_share_at_torque_limit": 0.27152777777777776,
+      "load_vs_rated": 0.5462837921545907,
+      "disqualified": [],
+      "vs_leader": null
+    },
+    "m_xl330": {
+      "label": "Dynamixel XL330-M288-T (5 V)",
+      "datasheet": {
+        "stall_Nm": 0.52,
+        "no_load_rpm": 103,
+        "mass_g": 18,
+        "rated_Nm": 0.104,
+        "price_usd": "27",
+        "source": "robotis.us/dynamixel-xl330-m288-t ; rated = 20 % of stall (ROBOTIS estimate)",
+        "note": "needs a 5 V rail; plastic gears, backlash 0.4 deg est."
+      },
+      "mass_change_g": -78.0,
+      "robot_mass_kg": 1.3050000000000002,
+      "fair_survival": 0.6909722222222222,
+      "fair_ci": [
+        0.6770278163812257,
+        0.7045772821959285
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": -0.005555555555555556,
+        "ci": [
+          -0.010416666666666666,
+          -0.000925925925925926
+        ],
+        "seed_cluster_ci": [
+          -0.010648148148148148,
+          0.0
+        ],
+        "a_survived_b_fell": 43,
+        "b_survived_a_fell": 67,
+        "mcnemar_p": 0.027850888125662245,
+        "seeds_a_ahead": 5,
+        "seeds_b_ahead": 12,
+        "seeds": 20
+      },
+      "built_survival": 0.6907407407407408,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": -0.034722222222222224,
+        "ci": [
+          -0.043055555555555555,
+          -0.026851851851851852
+        ],
+        "seed_cluster_ci": [
+          -0.0412037037037037,
+          -0.028703703703703703
+        ],
+        "a_survived_b_fell": 3,
+        "b_survived_a_fell": 78,
+        "mcnemar_p": 7.332294385792548e-20,
+        "seeds_a_ahead": 0,
+        "seeds_b_ahead": 10,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.453913692038058,
+      "trot_cot": 2.046960047893182,
+      "trot_energy_per_m": 26.205284881130922,
+      "trot_spine_torque_rms": 0.11118642465678041,
+      "turn_rate": 0.8260057720404352,
+      "turn_tilt": 0.7287356200526449,
+      "push_peak_torque_median": 0.52,
+      "push_share_at_torque_limit": 0.8668981481481481,
+      "load_vs_rated": 1.0691002370844271,
+      "disqualified": [
+        "trotting load above rated torque",
+        "survives fewer fair pushes than the rigid body"
+      ],
+      "vs_leader": {
+        "n": 4320,
+        "diff": -0.016666666666666666,
+        "ci": [
+          -0.021064814814814814,
+          -0.0125
+        ],
+        "seed_cluster_ci": [
+          -0.019907407407407405,
+          -0.013425925925925924
+        ],
+        "a_survived_b_fell": 9,
+        "b_survived_a_fell": 81,
+        "mcnemar_p": 1.2793974524745824e-15,
+        "seeds_a_ahead": 0,
+        "seeds_b_ahead": 20,
+        "seeds": 20
+      }
+    },
+    "m_xm430": {
+      "label": "Dynamixel XM430-W350-T",
+      "datasheet": {
+        "stall_Nm": 4.1,
+        "no_load_rpm": 46,
+        "mass_g": 82,
+        "rated_Nm": 0.82,
+        "price_usd": "310",
+        "source": "robotis.us/dynamixel-xm430-w350-t ; rated = 20 % of stall (ROBOTIS estimate)",
+        "note": "aluminium case, more torque than the spine has ever used"
+      },
+      "mass_change_g": 50.0,
+      "robot_mass_kg": 1.433,
+      "fair_survival": 0.705324074074074,
+      "fair_ci": [
+        0.6915514140671228,
+        0.7187318858576477
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": 0.008796296296296297,
+        "ci": [
+          0.004861111111111111,
+          0.01273148148148148
+        ],
+        "seed_cluster_ci": [
+          0.005092592592592592,
+          0.012268518518518519
+        ],
+        "a_survived_b_fell": 55,
+        "b_survived_a_fell": 17,
+        "mcnemar_p": 8.14003082672391e-06,
+        "seeds_a_ahead": 16,
+        "seeds_b_ahead": 2,
+        "seeds": 20
+      },
+      "built_survival": 0.7523148148148148,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": 0.026851851851851852,
+        "ci": [
+          0.019444444444444445,
+          0.03425925925925926
+        ],
+        "seed_cluster_ci": [
+          0.02222222222222222,
+          0.03148148148148148
+        ],
+        "a_survived_b_fell": 64,
+        "b_survived_a_fell": 6,
+        "mcnemar_p": 2.44272646814786e-13,
+        "seeds_a_ahead": 10,
+        "seeds_b_ahead": 0,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.2740120165531814,
+      "trot_cot": 1.8037144807625254,
+      "trot_energy_per_m": 25.356131167649778,
+      "trot_spine_torque_rms": 0.13446572683318003,
+      "turn_rate": 0.8298264750182766,
+      "turn_tilt": 0.7624477868258075,
+      "push_peak_torque_median": 0.9114296713836587,
+      "push_share_at_torque_limit": 0.0,
+      "load_vs_rated": 0.16398259369900006,
+      "disqualified": [],
+      "vs_leader": {
+        "n": 4320,
+        "diff": -0.0023148148148148147,
+        "ci": [
+          -0.005555555555555556,
+          0.000925925925925926
+        ],
+        "seed_cluster_ci": [
+          -0.0043981481481481476,
+          -0.00023148148148148146
+        ],
+        "a_survived_b_fell": 19,
+        "b_survived_a_fell": 29,
+        "mcnemar_p": 0.19341265286193737,
+        "seeds_a_ahead": 3,
+        "seeds_b_ahead": 11,
+        "seeds": 20
+      }
+    },
+    "m_ake40": {
+      "label": "CubeMars AKE40-6 (backdrivable BLDC)",
+      "datasheet": {
+        "stall_Nm": 5.5,
+        "no_load_rpm": 330,
+        "mass_g": 140,
+        "rated_Nm": 1.8,
+        "price_usd": "120 + driver 60 and up",
+        "source": "cubemars.com/categorys/quasi-direct-drive-motor ; openelab.io/products/cubemars-ake40-6-kv90-actuator",
+        "note": "5.5 N\u00b7m is peak; rated for 24 V - on the 3S battery the speed is scaled to 16 rad/s (est.); needs a separate driver whose mass is NOT included; backlash 9 arcmin (manufacturer)"
+      },
+      "mass_change_g": 166.0,
+      "robot_mass_kg": 1.5490000000000002,
+      "fair_survival": 0.7060185185185185,
+      "fair_ci": [
+        0.6922545738402299,
+        0.7194163809884575
+      ],
+      "fair_vs_rigid": {
+        "n": 4320,
+        "diff": 0.00949074074074074,
+        "ci": [
+          0.005092592592592593,
+          0.013888888888888888
+        ],
+        "seed_cluster_ci": [
+          0.0053182870370370875,
+          0.013888888888888886
+        ],
+        "a_survived_b_fell": 68,
+        "b_survived_a_fell": 27,
+        "mcnemar_p": 3.114061659106967e-05,
+        "seeds_a_ahead": 14,
+        "seeds_b_ahead": 1,
+        "seeds": 20
+      },
+      "built_survival": 0.7925925925925926,
+      "built_vs_rigid": {
+        "n": 2160,
+        "diff": 0.06712962962962964,
+        "ci": [
+          0.05694444444444444,
+          0.07778935185185168
+        ],
+        "seed_cluster_ci": [
+          0.062037037037037036,
+          0.07175925925925926
+        ],
+        "a_survived_b_fell": 147,
+        "b_survived_a_fell": 2,
+        "mcnemar_p": 3.132182327458831e-41,
+        "seeds_a_ahead": 10,
+        "seeds_b_ahead": 0,
+        "seeds": 10
+      },
+      "walking_falls": 0,
+      "walking_runs": 25,
+      "trot_tilt": 3.1803481610139483,
+      "trot_cot": 1.6523282213185009,
+      "trot_energy_per_m": 25.10826742940734,
+      "trot_spine_torque_rms": 0.13152379142471626,
+      "turn_rate": 0.8293903628304099,
+      "turn_tilt": 0.7449596879452651,
+      "push_peak_torque_median": 1.1553695665122934,
+      "push_share_at_torque_limit": 0.013657407407407408,
+      "load_vs_rated": 0.07306877301373126,
+      "disqualified": [],
+      "vs_leader": {
+        "n": 4320,
+        "diff": -0.0016203703703703703,
+        "ci": [
+          -0.005324074074074074,
+          0.0020833333333333333
+        ],
+        "seed_cluster_ci": [
+          -0.00486111111111111,
+          0.0018518518518518517
+        ],
+        "a_survived_b_fell": 29,
+        "b_survived_a_fell": 36,
+        "mcnemar_p": 0.45702078541058977,
+        "seeds_a_ahead": 4,
+        "seeds_b_ahead": 12,
+        "seeds": 20
+      }
+    }
+  },
+  "order": [
+    "m_xl430",
+    "m_sts3215",
+    "m_xc330",
+    "m_xl330",
+    "m_xm430",
+    "m_ake40"
+  ],
+  "leader": "m_xc330",
+  "top_group": [
+    "m_xl430",
+    "m_xc330",
+    "m_xm430",
+    "m_ake40"
+  ],
+  "energy_tied": [
+    "m_ake40",
+    "m_xm430",
+    "m_xl430"
+  ],
+  "best": "m_xl430",
+  "t1": {
+    "falls": 0,
+    "commands": {
+      "turn left 0.8": {
+        "active": {
+          "tilt": 0.8267575549119585,
+          "yaw": 0.8336625548129051
+        },
+        "locked": {
+          "tilt": 0.8424840720404235,
+          "yaw": 0.8357653559743262
+        },
+        "tilt_ok": true,
+        "yaw_ok": true
+      },
+      "turn right 0.8": {
+        "active": {
+          "tilt": 0.5810943640083022,
+          "yaw": -0.8226947494757898
+        },
+        "locked": {
+          "tilt": 0.6075653636788676,
+          "yaw": -0.8239204989141384
+        },
+        "tilt_ok": true,
+        "yaw_ok": true
+      },
+      "trot 0.15 + turn 0.5": {
+        "active": {
+          "tilt": 1.8919325064110797,
+          "yaw": 0.5213301114905755
+        },
+        "locked": {
+          "tilt": 2.001634679832676,
+          "yaw": 0.5213528244213783
+        },
+        "tilt_ok": true,
+        "yaw_ok": true
+      },
+      "trot 0.25 + turn 0.8": {
+        "active": {
+          "tilt": 2.906832826954651,
+          "yaw": 0.7229866656183894
+        },
+        "locked": {
+          "tilt": 3.082071630910547,
+          "yaw": 0.721079754465031
+        },
+        "tilt_ok": true,
+        "yaw_ok": true
+      }
+    },
+    "passed": true
+  },
+  "rigid": {
+    "fair_survival": 0.6965277777777777,
+    "fair_ci": [
+      0.6826479768473405,
+      0.7100583609611489
+    ],
+    "built_survival": 0.725462962962963,
+    "trot_energy_per_m": 25.05513352832735,
+    "trot_tilt": 3.7073735770706557,
+    "trot_cot": 1.8467390564122041,
+    "turn_rate": 0.8228346319226112,
+    "turn_tilt": 0.5034131945710986
+  },
+  "n_fair": 4320,
+  "n_built": 2160
+}

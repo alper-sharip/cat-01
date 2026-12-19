@@ -80,3 +80,16 @@ See `docs/experiments.md` → "Spine fixes" and `results/reports/spine_fixes.md`
   effect; whether any of this holds outside MuJoCo.
 
 See `docs/experiments.md` → "Spine confirmation run" and `results/reports/spine_confirmation.md`.
+
+### Turning fix and motor comparison (Dec 18)
+
+- The active law no longer bends into turns (`k_turn = 0`): the bend was the whole turning
+  penalty. The remaining law (react to sideways motion) keeps the push benefit and turns as
+  well as a locked spine (confirmed on evaluation seeds).
+- On a third set of fresh seeds (30–49) a kp 40 active spine again beats the rigid body by
+  about one point with four different motors (+0.9 to +1.1 pp). The motor does not matter as
+  long as it can deliver about 1 N·m; a 0.52 N·m servo cannot and ends up below rigid.
+- Spine default is now kp 40 with the XL430-W250-T class servo.
+
+See `docs/experiments.md` → "Turning fix … and real-motor comparison".
+

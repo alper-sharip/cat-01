@@ -15,7 +15,7 @@ import mujoco
 import numpy as np
 
 from cat01.config import REPO_ROOT, RobotSpec, load_robot_spec, load_yaml
-from cat01.control.actuator import dc_motor_torque, gains_from_config
+from cat01.control.actuator import dc_motor_torque, gains_from_config, spine_gains_from_config
 from cat01.description import joints
 from cat01.mujoco_sim.model import build_model, geom_ids
 from cat01.sensors.state import RobotState
@@ -41,7 +41,10 @@ class Cat01MujocoEnv:
         spec: RobotSpec | None = None,
         sim_cfg: dict | None = None,
         timestep: float | None = None,
+        legacy_spine_gains: bool = False,
     ):
+        """``legacy_spine_gains``: hold the spine with the leg gains (kp 8), as every
+        experiment up to Milestone 7 did, instead of ``actuators.spine`` (kp 40)."""
         self.spec = spec or load_robot_spec()
         self.cfg = sim_cfg or load_yaml(SIM_CONFIG)
         if timestep is not None:
@@ -67,6 +70,9 @@ class Cat01MujocoEnv:
         gains = gains_from_config(self.cfg)
         self.kp = np.full(self.n, gains.kp)
         self.kd = np.full(self.n, gains.kd)
+        if not legacy_spine_gains:
+            spine = spine_gains_from_config(self.cfg)
+            self.kp[:2], self.kd[:2] = spine.kp, spine.kd  # spine yaw, spine pitch
         self.stall = np.zeros(self.n)
         self.vmax = np.zeros(self.n)
         for i, name in enumerate(self.names):

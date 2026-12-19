@@ -20,6 +20,12 @@ actuators:
   model: dc_motor
   kp: 8.0                  # N·m/rad — ~1 deg sag at standing knee torque
   kd: 0.2                  # N·m·s/rad
+  spine: {kp: 40.0, kd: 0.45}   # spine joints only, default since 2026-12-18. A soft spine
+                           # (kp 8, the value shared with the legs until then) falls
+                           # 1.4 pp more than a rigid body; from kp 40 up it costs nothing
+                           # and, with the active law, gains ~0.9 pp
+                           # (results/reports/spine_confirmation.md, spine_motors.md).
+                           # Cat01MujocoEnv(legacy_spine_gains=True) restores kp 8.
   armature: 0.005          # kg·m^2 reflected rotor inertia. ESTIMATE: rotor ~1e-7
                            # kg·m^2 x (~250:1)^2. Required for explicit-PD stability.
   effort_clip: stall       # clip at stall torque (bursts allowed); continuous

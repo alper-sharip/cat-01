@@ -47,6 +47,13 @@ def gains_from_config(sim_cfg: dict) -> PDGains:
     return PDGains(float(a["kp"]), float(a["kd"]), float(a["armature"]))
 
 
+def spine_gains_from_config(sim_cfg: dict) -> PDGains:
+    """Gains of the two spine joints: ``actuators.spine`` if given, else the shared gains."""
+    a = sim_cfg["actuators"]
+    s = a.get("spine") or {}
+    return PDGains(float(s.get("kp", a["kp"])), float(s.get("kd", a["kd"])), float(a["armature"]))
+
+
 def link_inertia_about_joints(spec: RobotSpec) -> dict[str, float]:
     """Rough inertia (kg·m^2) each joint type must swing, links only.
 

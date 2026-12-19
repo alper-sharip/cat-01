@@ -23,6 +23,7 @@ from cat01.kinematics import leg as legk
 from cat01.locomotion.behaviors import JointTrajectory
 from cat01.locomotion.gait import Command
 from cat01.mujoco_sim.env import SIM_CONFIG, Cat01MujocoEnv
+from cat01.spine.controllers import ActiveSpineGains
 from cat01.utils.reproducibility import start_run
 
 LOC = load_yaml(REPO_ROOT / "configs" / "locomotion.yaml")
@@ -41,13 +42,18 @@ COMMANDS = {
 }
 
 
+# The M5/M6 report was made with the first active law (turn assist on) and the kp 8 spine.
+# Pinned here so the report reproduces; the current defaults are law v2 and kp 40.
+M5_M6_GAINS = ActiveSpineGains(k_turn=0.3, k_lat=-0.3, k_pitch_rate=0.0)
+
+
 def yaw_of(q):
     w, x, y, z = q
     return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
 
 def make_env(condition, seed):
-    env = Cat01MujocoEnv(condition)
+    env = Cat01MujocoEnv(condition, legacy_spine_gains=True)  # M5/M6 ran the kp 8 spine
     mu = float(np.random.default_rng(seed).uniform(0.6, 1.0))
     env.model.geom_friction[:, 0] = mu
     return env, mu
@@ -55,7 +61,7 @@ def make_env(condition, seed):
 
 def run_command(condition, name, cmd, seed, secs=10.0):
     env, mu = make_env(condition, seed)
-    ctl = ScriptedController(env.spec, condition, LOC)
+    ctl = ScriptedController(env.spec, condition, LOC, spine_gains=M5_M6_GAINS)
     T = env.control_dt
     s = env.reset()
     for _ in range(int(1.0 / T)):

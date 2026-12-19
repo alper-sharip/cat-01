@@ -244,13 +244,7 @@ def figure(s: dict) -> None:
     from matplotlib.lines import Line2D
 
     order = sorted(s["order"], key=lambda n: s["motors"][n]["fair_vs_rigid"]["diff"])
-    fig, (ax, bx) = plt.subplots(
-        1,
-        2,
-        figsize=(12, 4.9),
-        sharey=True,
-        gridspec_kw={"width_ratios": [1.55, 1], "wspace": 0.06},
-    )
+    fig, ax = plt.subplots(figsize=(11.5, 5.2))
     ax.axvline(0, color=BLUE, lw=1.6, zorder=1)
     for i, n in enumerate(order):
         m = s["motors"][n]
@@ -267,12 +261,11 @@ def figure(s: dict) -> None:
             xerr=[[(b["diff"] - b["ci"][0]) * 100], [(b["ci"][1] - b["diff"]) * 100]],
             capsize=2,
             lw=1.1,
-            alpha=0.9,
             zorder=2,
         )
         ax.errorbar(
             c["diff"] * 100,
-            i + 0.12,
+            i + 0.14,
             fmt="o",
             ms=9,
             color=GREEN,
@@ -283,42 +276,55 @@ def figure(s: dict) -> None:
             lw=2,
             zorder=3,
         )
-        bx.barh(i, m["trot_energy_per_m"], height=0.38, color=GREEN, zorder=2)
-        bx.text(
-            m["trot_energy_per_m"],
-            i,
-            f"  {m['trot_energy_per_m']:.1f} J/m",
+        price = str(m["datasheet"]["price_usd"])
+        price = "$" + price if price[0].isdigit() else price.replace("about ", "about $")
+        note = "disqualified" if m["disqualified"] else ("best" if n == s["best"] else "")
+        ax.text(
+            1.02,
+            i + 0.14,
+            f"{conf.pp(c)}",
+            transform=ax.get_yaxis_transform(),
             va="center",
             fontsize=9,
             color=INK,
+            family="monospace",
         )
-    names = [s["motors"][n]["label"] + ("  ◀ best" if n == s["best"] else "") for n in order]
-    ax.set_yticks(range(len(order)), names, fontsize=10, color=INK)
-    ax.set_ylim(-0.6, len(order) - 0.3)
+        ax.text(
+            1.02,
+            i - 0.2,
+            f"robot {m['mass_change_g']:+.0f} g · {price}" + (f" · {note}" if note else ""),
+            transform=ax.get_yaxis_transform(),
+            va="center",
+            fontsize=8.5,
+            color=MUTED,
+        )
+    ax.set_yticks(
+        range(len(order)), [s["motors"][n]["label"] for n in order], fontsize=10, color=INK
+    )
+    ax.set_ylim(-0.6, len(order) - 0.25)
+    ax.text(0.08, len(order) - 0.45, "rigid body", color=INK, fontsize=9, va="center")
     ax.text(
-        0.03,
-        len(order) - 0.48,
-        "rigid body",
-        color=INK,
-        fontsize=9,
+        1.02,
+        len(order) - 0.45,
+        "fair pushes vs rigid, pp [95 % CI]",
         va="center",
-        transform=ax.get_yaxis_transform() if False else ax.transData,
+        fontsize=8.5,
+        transform=ax.get_yaxis_transform(),
+        color=MUTED,
     )
     ax.set_xlabel(
-        "push survival minus the rigid body's (percentage points, 95 % CI)", fontsize=9.5, color=INK
+        "push survival minus the rigid body's, on identical pushes (percentage points)",
+        fontsize=9.5,
+        color=INK,
     )
-    bx.axvline(s["rigid"]["trot_energy_per_m"], color=BLUE, lw=1.6, zorder=1)
-    bx.set_xlabel("energy to trot one metre (lower is better)", fontsize=9.5, color=INK)
-    bx.set_xlim(0, max(m["trot_energy_per_m"] for m in s["motors"].values()) * 1.3)
-    for a in (ax, bx):
-        a.grid(axis="x", color=GRID, lw=0.8)
-        a.set_axisbelow(True)
-        a.tick_params(axis="both", length=0, colors=MUTED)
-        a.tick_params(axis="y", labelcolor=INK)
-        for sp in ("top", "right", "left"):
-            a.spines[sp].set_visible(False)
-        a.spines["bottom"].set_color(GRID)
-    ax.legend(
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="both", length=0, colors=MUTED)
+    ax.tick_params(axis="y", labelcolor=INK)
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    fig.legend(
         handles=[
             Line2D(
                 [],
@@ -327,7 +333,7 @@ def figure(s: dict) -> None:
                 marker="o",
                 ls="",
                 ms=9,
-                label="fair pushes (same knock for every weight)",
+                label="fair pushes: every robot gets the same knock for its weight",
             ),
             Line2D(
                 [],
@@ -338,15 +344,14 @@ def figure(s: dict) -> None:
                 ms=7,
                 mfc="white",
                 mew=1.8,
-                label="as built (same push; weight counts)",
+                label="as built: same push for all, so a heavier robot is harder to topple",
             ),
-            Line2D([], [], color=BLUE, lw=1.6, label="rigid body"),
         ],
         frameon=False,
         fontsize=9,
-        loc="upper center",
-        bbox_to_anchor=(0.72, -0.16),
-        ncol=3,
+        loc="lower left",
+        bbox_to_anchor=(0.01, 0.0),
+        ncol=1,
         labelcolor=INK,
     )
     fig.suptitle(
@@ -359,13 +364,13 @@ def figure(s: dict) -> None:
     )
     fig.text(
         0.012,
-        0.91,
-        f"MuJoCo, scripted control, active spine. {s['n_fair']:,} fair and {s['n_built']:,} "
-        "as-built pushes per motor on fresh seeds; walking over 5 seeds.",
+        0.915,
+        f"MuJoCo, scripted control, active spine at kp 40. {s['n_fair']:,} fair and "
+        f"{s['n_built']:,} as-built pushes per motor on fresh seeds.",
         fontsize=9.5,
         color=MUTED,
     )
-    fig.tight_layout(rect=(0, 0.02, 1, 0.9))
+    fig.subplots_adjust(left=0.27, right=0.74, top=0.87, bottom=0.25)
     fig.savefig(FIGURE, dpi=150)
     plt.close(fig)
 

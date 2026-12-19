@@ -9,7 +9,7 @@ const P = JSON.parse(fs.readFileSync(here('params.json')));
 const sim = new Cat01Sim(mujoco, P, { active: fs.readFileSync(here('cat01_active.xml'), 'utf8'),
                                      rigid: fs.readFileSync(here('cat01_rigid.xml'), 'utf8') });
 const ui = { gait: 'trot', vx: 0, yawRate: 0, height: P.legs.nominal_height, stepHeight: P.gait.trot.step_height,
-  frequency: P.gait.trot.frequency_hz, raibert: true, spineMode: 'active', manual: [0, 0], spineKp: P.kp };
+  frequency: P.gait.trot.frequency_hz, raibert: true, spineMode: 'active', manual: [0, 0], spineKp: P.spine_kp };
 for (let k = 0; k < 50; k++) sim.control(ui);
 const stand = Array.from(sim.data.qpos);
 ui.vx = 0.15;

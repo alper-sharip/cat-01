@@ -24,6 +24,13 @@
   reproduce walking/turning numbers from before this date, set `k_turn: 0.3`.
 - `experiments/spine_motors/config.yaml` (pre-registered) and `scripts/run_spine_motors.py`:
   six purchasable motors with datasheet values, active law v2, fresh seeds 30-49.
+- Result (`results/reports/spine_motors.md`): XL430-W250-T by the pre-registered rules; XC330,
+  XM430 and AKE40-6 are tied with it on fair pushes; XL330-M288 is disqualified (torque).
+- **New default spine gains:** `actuators.spine: {kp: 40, kd: 0.45}` in
+  `configs/simulation.yaml`. `Cat01MujocoEnv(legacy_spine_gains=True)` restores kp 8; the M4,
+  M5/M6, M7, reflex-calibration and spine-fixes code paths are pinned to it and reproduce.
+  `evaluate_locomotion.py` is also pinned to the first active law (`k_turn = 0.3`).
+- Web simulator: spine stiffness defaults to 40, turn assist off; JS/Python parity 9.4e-8.
 
 ### Fixed (2026-12-17) — rigid push bug
 - In the rigid model the push split indexed the last body, so 1.8 % of every push landed on the

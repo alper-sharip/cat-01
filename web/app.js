@@ -180,17 +180,17 @@ import { Cat01Sim } from './sim.js';
 
   // ------------------------------------------------------------ controls
   const ui = { gait: 'trot', vx: 0, yawRate: 0, height: 0.11, stepHeight: 0.025, frequency: 2.5,
-    raibert: true, spineMode: 'active', manual: [0, 0], spineKp: 8 };
+    raibert: true, spineMode: 'active', manual: [0, 0], spineKp: 40 };
   const fmt = {
     vx: (v) => `${(+v).toFixed(2)} m/s`, yaw: (v) => `${(+v).toFixed(2)} rad/s`, height: (v) => `${Math.round(v * 1000)} mm`,
     steph: (v) => `${Math.round(v * 1000)} mm`, freq: (v) => `${(+v).toFixed(1)} Hz`, myaw: (v) => `${v}°`,
-    mpitch: (v) => `${v}°`, skp: (v) => `${v} N·m/rad${+v === 8 ? ' (default)' : ''}`, imp: (v) => `${(+v).toFixed(1)} N·s`,
+    mpitch: (v) => `${v}°`, skp: (v) => `${v} N·m/rad${+v === 40 ? ' (default)' : ''}`, imp: (v) => `${(+v).toFixed(1)} N·s`,
     ground: (v) => `${(+v).toFixed(2)}`,
   };
   const notes = {
     rigid: 'No spine joints: front and rear are one solid body.',
-    locked: 'Joints present, held straight by the motors (a soft spring).',
-    active: 'Scripted reaction: bends into turns and against sideways motion.',
+    locked: 'Joints present, held straight by the motors.',
+    active: 'Scripted reaction: bends against sideways motion (turn assist is off).',
     manual: 'You set the spine angles directly.',
   };
   let speed = 1, paused = false, simClock = 0;

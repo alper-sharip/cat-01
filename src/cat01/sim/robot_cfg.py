@@ -25,7 +25,7 @@ from isaaclab_newton.sim.schemas import NewtonArticulationCfg
 from isaaclab_physx.sim.schemas import PhysxArticulationCfg, PhysxRigidBodyCfg
 
 from cat01.config import REPO_ROOT, RobotSpec, load_robot_spec, load_yaml
-from cat01.control.actuator import gains_from_config
+from cat01.control.actuator import gains_from_config, spine_gains_from_config
 from cat01.description import joints
 from cat01.description.urdf import DEFAULT_URDF
 
@@ -36,6 +36,8 @@ def make_cat01_cfg(spec: RobotSpec | None = None, sim_cfg: dict | None = None) -
     spec = spec or load_robot_spec()
     sim_cfg = sim_cfg or load_yaml(SIM_CONFIG)
     gains = gains_from_config(sim_cfg)
+    spine_gains = spine_gains_from_config(sim_cfg)
+    spine_groups = {j.actuator for j in spec.spine_joints}
     physics = sim_cfg["physics"]
 
     actuators = {
@@ -44,8 +46,8 @@ def make_cat01_cfg(spec: RobotSpec | None = None, sim_cfg: dict | None = None) -
             saturation_effort=group.stall_torque,  # torque at zero speed
             actuator_velocity_limit=group.max_velocity,  # no-load speed
             actuator_effort_limit=group.stall_torque,  # clip = stall (see simulation.yaml)
-            stiffness=gains.kp,
-            damping=gains.kd,
+            stiffness=(spine_gains if name in spine_groups else gains).kp,
+            damping=(spine_gains if name in spine_groups else gains).kd,
             armature=gains.armature,
             friction=0.0,
         )

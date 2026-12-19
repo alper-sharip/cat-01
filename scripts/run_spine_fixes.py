@@ -55,7 +55,7 @@ def _stability_case(name: str, v: dict, dt: float, sc: dict, toggle_every: float
     """Stand, then trot, at physics step ``dt``. ``toggle_every`` > 0 forces a reflex
     trigger at that period so the soft <-> stiff switching itself is exercised."""
     mode = CONDITION[v["mode"]]
-    env = Cat01MujocoEnv(mode, timestep=dt)
+    env = Cat01MujocoEnv(mode, timestep=dt, legacy_spine_gains=True)
     env.use_spine_variant(v)
     env.model.geom_friction[:, 0] = float(np.random.default_rng(sc["seed"]).uniform(0.6, 1.0))
     ctl = ScriptedController(env.spec, mode, load_yaml(LOC))

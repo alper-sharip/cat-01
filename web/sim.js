@@ -249,7 +249,8 @@ export class Cat01Sim {
     const legs = this.gait.targets(cmd, p, this.controlDt, st.vb);
     const spine = this.spine.targets(ui.spineMode, st, cmd, this.controlDt, ui.manual);
     this.kp[0] = this.kp[1] = ui.spineKp;
-    this.kd[0] = this.kd[1] = ui.spineKp > this.P.kp ? this.P.kd * Math.sqrt(ui.spineKp / this.P.kp) : this.P.kd;
+    this.kd[0] = this.kd[1] = ui.spineKp === this.P.spine_kp ? this.P.spine_kd
+      : ui.spineKp > this.P.kp ? this.P.kd * Math.sqrt(ui.spineKp / this.P.kp) : this.P.kd;
     const s = this.step([...spine, ...legs]);
     const c = this.contacts();
     if (!this.fallen && (c.body || s.tilt > this.P.fall_tilt_deg * Math.PI / 180)) {

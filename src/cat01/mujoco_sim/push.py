@@ -135,7 +135,9 @@ def run_trial(
     delay_steps = int(rng.integers(0, 21))  # 0-0.4 s = one trot cycle at 50 Hz
     jitter = math.radians(float(rng.uniform(-10.0, 10.0)))
 
-    env = Cat01MujocoEnv(t.condition)
+    # No spine_variant = the Milestone 7 model (spine at the leg gains, kp 8). Named variants
+    # install their own spine actuators below, so this choice does not touch them.
+    env = Cat01MujocoEnv(t.condition, legacy_spine_gains=True)
     m_ref = float(env.model.body_subtreemass[env._root])  # before any variant adds mass
     variant = _variants()[t.spine_variant] if t.spine_variant is not None else {}
     if t.spine_variant is not None:
