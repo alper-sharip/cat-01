@@ -99,11 +99,19 @@ class GaitGenerator:
         self.phase = 0.0
 
     def foot_targets(
-        self, cmd: Command, dt: float, v_measured: np.ndarray | None = None
+        self,
+        cmd: Command,
+        dt: float,
+        v_measured: np.ndarray | None = None,
+        spine_yaw: float = 0.0,
     ) -> np.ndarray:
         """Advance the cycle by ``dt`` and return (4, 3) foot positions in hip frames.
 
         ``v_measured``: base (x, y) velocity in the base frame, for foot placement.
+        ``spine_yaw``: measured spine yaw (rad). Only used when ``spine_aware`` is on: the
+        front hips sit on a segment that is rotated by this angle relative to the base
+        (rear) frame in which the command is given, so their strides are computed for where
+        the hips really are and expressed in the rotated frame.
         """
         h = cmd.height if cmd.height is not None else self.spec.legs.nominal_stance_height
         gait = cmd.gait if (cmd.moving or self._keep_stepping(cmd, v_measured)) else "stand"
@@ -124,6 +132,15 @@ class GaitGenerator:
         for i, (geo, hip) in enumerate(zip(self.geoms, self.hips, strict=True)):
             # ground velocity this leg must produce (body velocity + omega x r)
             v = np.array([cmd.vx - cmd.yaw_rate * hip[1], cmd.vy + cmd.yaw_rate * hip[0]])
+            leg_correction = correction
+            if self.spine_aware and hip[0] > 0 and spine_yaw != 0.0:
+                c, s = np.cos(spine_yaw), np.sin(spine_yaw)
+                to_front = np.array([[c, s], [-s, c]])  # base frame -> front-segment frame
+                r = np.array([c * hip[0] - s * hip[1], s * hip[0] + c * hip[1]])  # hip, base frame
+                v = to_front @ np.array(
+                    [cmd.vx - cmd.yaw_rate * r[1], cmd.vy + cmd.yaw_rate * r[0]]
+                )
+                leg_correction = to_front @ correction
             stride = v * t_stance
             norm = np.linalg.norm(stride)
             if norm > p.max_stride:
@@ -137,12 +154,13 @@ class GaitGenerator:
             else:  # swing: lift and return to the front
                 s = (local - p.duty) / (1.0 - p.duty)
                 smooth = 0.5 * (1.0 - np.cos(np.pi * s))
-                xy = neutral + stride * (smooth - 0.5) + correction * smooth
+                xy = neutral + stride * (smooth - 0.5) + leg_correction * smooth
                 z = -h + p.step_height * np.sin(np.pi * s)
             feet[i] = (xy[0], xy[1], z)
         return feet
 
     stepping_threshold: float = 0.08  # m/s: step in place if pushed faster than this
+    spine_aware: bool = False  # see foot_targets(spine_yaw=...)
 
     def _keep_stepping(self, cmd: Command, v_measured: np.ndarray | None) -> bool:
         """With feedback on, a standing robot that gets pushed starts stepping."""
@@ -151,10 +169,14 @@ class GaitGenerator:
         return float(np.linalg.norm(v_measured[:2])) > self.stepping_threshold
 
     def joint_targets(
-        self, cmd: Command, dt: float, v_measured: np.ndarray | None = None
+        self,
+        cmd: Command,
+        dt: float,
+        v_measured: np.ndarray | None = None,
+        spine_yaw: float = 0.0,
     ) -> np.ndarray:
         """(12,) leg joint targets, legs in spec order, joints (abad, flex, knee)."""
-        feet = self.foot_targets(cmd, dt, v_measured)
+        feet = self.foot_targets(cmd, dt, v_measured, spine_yaw)
         return np.concatenate(
             [legk.inverse(g, f, clamp=True) for g, f in zip(self.geoms, feet, strict=True)]
         )

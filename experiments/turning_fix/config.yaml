@@ -1,0 +1,24 @@
+# Turning fix for the active spine. TUNING SEEDS ONLY (1000 and up); no pushes.
+# Problem (M5/M6, actuator sweep, spine fixes): with the active law the robot turns at about
+# 0.73 rad/s for a 0.8 command and wobbles ~5x more than with a locked spine.
+#
+# Stage 1 (diagnose): which part of the law causes it? All laws on the kp 40 servo.
+diagnose:
+  seeds: {start: 1000, count: 5}
+  seconds: 8.0
+  commands:
+    - {name: "turn left 0.8", yaw_rate: 0.8}
+    - {name: "turn right 0.8", yaw_rate: -0.8}
+    - {name: "trot 0.15 + turn 0.5", vx: 0.15, yaw_rate: 0.5}
+    - {name: "trot 0.25 + turn 0.8", vx: 0.25, yaw_rate: 0.8}
+    - {name: "trot 0.25", vx: 0.25}
+  laws:
+    rigid:                          {mode: rigid}
+    locked:                         {mode: locked, servo: servo_stiff}
+    current (turn 0.3, lat -0.3):   {mode: active, servo: servo_stiff_active, k_turn: 0.3, k_lat: -0.3}
+    no turn assist (lat -0.3):      {mode: active, servo: servo_stiff_active, k_turn: 0.0, k_lat: -0.3}
+    turn assist only (turn 0.3):    {mode: active, servo: servo_stiff_active, k_turn: 0.3, k_lat: 0.0}
+    current + spine-aware feet:     {mode: active, servo: servo_stiff_active, k_turn: 0.3, k_lat: -0.3, spine_aware: true}
+    turn only + spine-aware feet:   {mode: active, servo: servo_stiff_active, k_turn: 0.3, k_lat: 0.0, spine_aware: true}
+    no assist + spine-aware feet:   {mode: active, servo: servo_stiff_active, k_turn: 0.0, k_lat: -0.3, spine_aware: true}
+    reverse assist (turn -0.3):     {mode: active, servo: servo_stiff_active, k_turn: -0.3, k_lat: 0.0, spine_aware: true}
