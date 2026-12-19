@@ -22,3 +22,31 @@ diagnose:
     turn only + spine-aware feet:   {mode: active, servo: servo_stiff_active, k_turn: 0.3, k_lat: 0.0, spine_aware: true}
     no assist + spine-aware feet:   {mode: active, servo: servo_stiff_active, k_turn: 0.0, k_lat: -0.3, spine_aware: true}
     reverse assist (turn -0.3):     {mode: active, servo: servo_stiff_active, k_turn: -0.3, k_lat: 0.0, spine_aware: true}
+
+# Stage 1 result (results/turning_fix/diagnose-20261218-210753): the turn assist is the whole
+# cause. Without it the active spine turns like the locked one (0.832 vs 0.833 rad/s, tilt
+# 0.68 vs 0.69 deg); the lateral term is harmless. Spine-aware foot placement did NOT help
+# (0.707 rad/s), and bending the other way wobbles just as much, so the bend itself is the
+# problem, not where the feet go.
+#
+# Stage 2 (dose): is any amount of turn assist worth keeping? Rule, written before running:
+#   A k_turn is ACCEPTABLE if, against the locked spine on these seeds, it has no falls and on
+#   all four turning commands keeps tilt RMS within +0.3 deg of locked, and on the two
+#   turn-in-place commands keeps |yaw rate| within 3 % of locked.
+#   Among acceptable values pick the one with the smallest mean |yaw rate - command| over the
+#   two trot+turn commands; a tie (within 0.005 rad/s) goes to the smaller k_turn.
+dose:
+  seeds: {start: 1000, count: 5}
+  seconds: 8.0
+  commands:
+    - {name: "turn left 0.8", yaw_rate: 0.8}
+    - {name: "turn right 0.8", yaw_rate: -0.8}
+    - {name: "trot 0.15 + turn 0.5", vx: 0.15, yaw_rate: 0.5}
+    - {name: "trot 0.25 + turn 0.8", vx: 0.25, yaw_rate: 0.8}
+  laws:
+    locked:        {mode: locked, servo: servo_stiff}
+    k_turn 0.00:   {mode: active, servo: servo_stiff_active, k_turn: 0.0,  k_lat: -0.3}
+    k_turn 0.05:   {mode: active, servo: servo_stiff_active, k_turn: 0.05, k_lat: -0.3}
+    k_turn 0.10:   {mode: active, servo: servo_stiff_active, k_turn: 0.10, k_lat: -0.3}
+    k_turn 0.15:   {mode: active, servo: servo_stiff_active, k_turn: 0.15, k_lat: -0.3}
+    k_turn 0.30:   {mode: active, servo: servo_stiff_active, k_turn: 0.30, k_lat: -0.3}
