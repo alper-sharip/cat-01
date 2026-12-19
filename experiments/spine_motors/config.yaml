@@ -1,0 +1,122 @@
+# Which spine motor works best? (MuJoCo, scripted control) - PRE-REGISTERED.
+# Written and committed BEFORE any trial on these seeds was run.
+#
+# What is different from the earlier actuator sweep (Dec 16):
+#   - real, purchasable motors with datasheet torque, speed and weight (sources below);
+#   - every motor runs the ACTIVE law (v2: lateral term only, turn assist off);
+#   - the rigid push bug is fixed; pushes are mass-normalised for the fair comparison
+#     (every robot gets the same velocity change) and ALSO run as fixed impulses, which is
+#     what a built robot would actually feel;
+#   - walking, turning, energy and motor load are part of the verdict, not only pushes.
+#
+# Datasheet values at the robot's 3S battery (12 V column) unless noted. "est." marks an
+# engineering estimate, not a datasheet number. Mass change is per motor, relative to the
+# 57 g spine servo in the mass budget; there are two spine motors (yaw, pitch).
+# Every motor here has user-settable position gains, so all run kp 40 N·m/rad, kd 0.45 (est.).
+# Armature = gearbox-reflected rotor inertia (est. for all; earlier runs found no resolvable
+# effect between 0.0002 and 0.0094 on a locked spine).
+reuse_push_grid_from: experiments/disturbance_recovery/config.yaml
+
+motors:                # order = run order
+  m_xl430:
+    label: "Dynamixel XL430-W250-T"
+    datasheet: {stall_Nm: 1.5, no_load_rpm: 61, mass_g: 57.2, rated_Nm: 0.30, price_usd: "45-70",
+                source: "emanual.robotis.com/docs/en/dxl/x/xl430-w250 ; rated = 20 % of stall (ROBOTIS estimate)",
+                note: "the baseline servo already in the mass budget"}
+    variant: {mode: active, armature: 0.005,
+              actuator: {type: servo, kp: 40, kd: 0.45, stall: 1.5, vmax: 6.39, backlash_deg: 0.25}}
+  m_sts3215:
+    label: "Feetech STS3215 (12 V)"
+    datasheet: {stall_Nm: 2.94, no_load_rpm: 45, mass_g: 55, rated_Nm: 0.98, price_usd: "17-20",
+                source: "waveshare.com/st3215-servo.htm ; dfrobot.com/product-2962.html (30 kg·cm stall, 10 kg·cm rated)",
+                note: "backlash 0.9 deg est. (servodatabase.com backlash-to-range ratio)"}
+    variant: {mode: active, armature: 0.0089, extra_mass_per_motor: -0.002,
+              actuator: {type: servo, kp: 40, kd: 0.45, stall: 2.94, vmax: 4.71, backlash_deg: 0.9}}
+  m_xc330:
+    label: "Dynamixel XC330-T288-T"
+    datasheet: {stall_Nm: 1.00, no_load_rpm: 71, mass_g: 23, rated_Nm: 0.20, price_usd: "about 100",
+                source: "emanual.robotis.com/docs/en/dxl/x/xc330-t288 ; rated = 20 % of stall (ROBOTIS estimate)",
+                note: "small and light, metal gears"}
+    variant: {mode: active, armature: 0.002, extra_mass_per_motor: -0.034,
+              actuator: {type: servo, kp: 40, kd: 0.45, stall: 1.00, vmax: 7.44, backlash_deg: 0.25}}
+  m_xl330:
+    label: "Dynamixel XL330-M288-T (5 V)"
+    datasheet: {stall_Nm: 0.52, no_load_rpm: 103, mass_g: 18, rated_Nm: 0.104, price_usd: "27",
+                source: "robotis.us/dynamixel-xl330-m288-t ; rated = 20 % of stall (ROBOTIS estimate)",
+                note: "needs a 5 V rail; plastic gears, backlash 0.4 deg est."}
+    variant: {mode: active, armature: 0.0015, extra_mass_per_motor: -0.039,
+              actuator: {type: servo, kp: 40, kd: 0.45, stall: 0.52, vmax: 10.79, backlash_deg: 0.4}}
+  m_xm430:
+    label: "Dynamixel XM430-W350-T"
+    datasheet: {stall_Nm: 4.1, no_load_rpm: 46, mass_g: 82, rated_Nm: 0.82, price_usd: "310",
+                source: "robotis.us/dynamixel-xm430-w350-t ; rated = 20 % of stall (ROBOTIS estimate)",
+                note: "aluminium case, more torque than the spine has ever used"}
+    variant: {mode: active, armature: 0.0094, extra_mass_per_motor: 0.025,
+              actuator: {type: servo, kp: 40, kd: 0.45, stall: 4.1, vmax: 4.82, backlash_deg: 0.25}}
+  m_ake40:
+    label: "CubeMars AKE40-6 (backdrivable BLDC)"
+    datasheet: {stall_Nm: 5.5, no_load_rpm: 330, mass_g: 140, rated_Nm: 1.8, price_usd: "120 + driver 60 and up",
+                source: "cubemars.com/categorys/quasi-direct-drive-motor ; openelab.io/products/cubemars-ake40-6-kv90-actuator",
+                note: "5.5 N·m is peak; rated for 24 V - on the 3S battery the speed is scaled to 16 rad/s (est.); needs a separate driver whose mass is NOT included; backlash 9 arcmin (manufacturer)"}
+    variant: {mode: active, armature: 0.0005, extra_mass_per_motor: 0.083,
+              actuator: {type: qdd, kp: 40, kd: 0.45, stall: 5.5, vmax: 16.0, backlash_deg: 0.15}}
+
+references:            # not motors; run for comparison
+  rigid:        {label: "Rigid body (no spine joint)", variant: {mode: rigid}}
+  m_xl430_locked: {label: "XL430, spine locked (walking check only)",
+                 variant: {mode: locked, armature: 0.005,
+                           actuator: {type: servo, kp: 40, kd: 0.45, stall: 1.5, vmax: 6.39, backlash_deg: 0.25}}}
+
+pushes:
+  fair:          # mass-normalised: tests the motor, not its weight. PRIMARY.
+    seeds: {start: 30, count: 20}      # never used before (0-29 evaluation, 1000+ tuning)
+    mass_normalised: true
+    run: [rigid, m_xl430, m_sts3215, m_xc330, m_xl330, m_xm430, m_ake40]
+  as_built:      # fixed impulses: what the built robot feels, weight included. Secondary.
+    seeds: {start: 30, count: 10}      # first half of the same seeds
+    mass_normalised: false
+    run: [m_sts3215, m_xc330, m_xl330, m_xm430, m_ake40]   # rigid and m_xl430 carry no mass change:
+                                                 # their fair trials ARE their as-built trials
+
+walking:               # undisturbed, 8 s each, active law v2; seeds 30-34
+  seeds: {start: 30, count: 5}
+  seconds: 8.0
+  commands:
+    - {name: "trot 0.25", vx: 0.25}
+    - {name: "turn left 0.8", yaw_rate: 0.8}
+    - {name: "turn right 0.8", yaw_rate: -0.8}
+    - {name: "trot 0.15 + turn 0.5", vx: 0.15, yaw_rate: 0.5}
+    - {name: "trot 0.25 + turn 0.8", vx: 0.25, yaw_rate: 0.8}
+  run: [rigid, m_xl430_locked, m_xl430, m_sts3215, m_xc330, m_xl330, m_xm430, m_ake40]
+
+analysis:
+  n_boot: 10000
+  outcome: "survived (did not fall); paired differences in percentage points, 95 % paired bootstrap CI over pushes; seed-cluster CI and exact McNemar p reported next to each"
+
+decision_rules:
+  disqualified: >
+    A motor is DISQUALIFIED if (a) the robot falls in any walking/turning run, or (b) its
+    RMS spine torque while trotting at 0.25 m/s exceeds its rated torque (it would overheat in
+    ordinary use), or (c) on fair pushes it survives fewer than the rigid body with the whole
+    CI below 0 (then the spine is a net loss with that motor).
+  top_group: >
+    Among the rest, the motor with the highest fair-push survival is the leader. A motor is in
+    the TOP GROUP unless its paired difference to the leader has a CI entirely below 0.
+  best: >
+    The BEST motor is the top-group member with the lowest mechanical energy per metre when
+    trotting at 0.25 m/s; if two are within 2 % of each other on that, the cheaper one wins.
+    (Tie-breaks chosen before the run: among motors that recover equally well, prefer the one
+    that costs less battery, then less money.)
+  turning_fix: >
+    T1 (confirms the turning fix on evaluation seeds): with the active law v2, m_xl430 has no
+    falls, and against m_xl430_locked keeps tilt RMS within +0.3 deg on all four turning
+    commands and |yaw rate| within 3 % on the two turn-in-place commands.
+  each_motor_vs_rigid: "reported with CI on fair and as-built pushes; supported as a gain if the CI lower bound is above 0"
+  conduct: >
+    One run. No stopping or extending on results. Anything added later is labelled post-hoc.
+
+limits: >
+  MuJoCo only; scripted control; idealised actuators (no thermal model, friction or sensor
+  noise - the torque check against rated torque is a proxy); gains, backlash and reflected
+  inertia are estimates; the AKE40 is modelled without its driver's mass and at half its
+  rated voltage; prices and specs read from vendor pages in December 2026.

@@ -14,6 +14,17 @@
 - `scripts/run_actuator_sweep.py`: analysis split into helpers reused by the new script. The
   actuator sweep report, summary and figure regenerate byte for byte.
 
+### Changed (2026-12-18) — turn assist off; real-motor comparison pre-registered
+- **Active spine law v2:** `k_turn` is now 0.0 (was 0.3) in `configs/spine_conditions.yaml`.
+  Bending into a turn was the whole cause of the turning penalty (turn rate 0.735 vs 0.833
+  rad/s, tilt 3.5 vs 0.7 deg on tuning seeds); any amount of bend failed the rule in
+  `experiments/turning_fix/config.yaml`. Spine-aware foot placement
+  (`GaitGenerator.spine_aware`, off by default) was tried and did not help. Push trials command
+  no turn, so every push result is unchanged (288 of 288 sampled trials identical). To
+  reproduce walking/turning numbers from before this date, set `k_turn: 0.3`.
+- `experiments/spine_motors/config.yaml` (pre-registered) and `scripts/run_spine_motors.py`:
+  six purchasable motors with datasheet values, active law v2, fresh seeds 30-49.
+
 ### Fixed (2026-12-17) — rigid push bug
 - In the rigid model the push split indexed the last body, so 1.8 % of every push landed on the
   rear-right shank instead of the trunk. That was worth +1.7 pp [1.2, 2.3] of survival to the

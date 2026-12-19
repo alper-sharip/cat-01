@@ -9,6 +9,9 @@ controller. Its two terms, each with a physical motivation:
 
 1. **Turn assist (yaw):** bend the spine into a commanded turn, the way a
    cat's body curves when it turns. ``yaw = k_turn * yaw_rate_cmd``.
+   **Off by default (k_turn = 0) since 2026-12-18:** with this gait, any bend
+   made turning slower and less steady (experiments/turning_fix), and making
+   the foot placement spine-aware did not rescue it.
 2. **Disturbance response:** react to the measured base velocity error and
    pitch rate:
    ``yaw   += k_lat * v_y_error``  (bend the front half relative to the rear
@@ -34,7 +37,7 @@ from cat01.sensors.state import RobotState
 
 @dataclass
 class ActiveSpineGains:
-    k_turn: float = 0.3  # rad per (rad/s) of commanded yaw rate
+    k_turn: float = 0.0  # rad per (rad/s) of commanded yaw rate (0.3 until 2026-12-18)
     k_lat: float = 0.0  # rad per (m/s) of lateral velocity error
     k_pitch_rate: float = 0.0  # rad per (rad/s) of base pitch rate
     tau_filter: float = 0.05  # s, low-pass time constant

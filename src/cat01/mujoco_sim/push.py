@@ -47,7 +47,7 @@ class TrialSpec:
     raibert_gain: float = 0.0
     k_lat: float = 0.0
     k_pitch_rate: float = 0.0
-    k_turn: float = 0.3
+    k_turn: float = 0.0  # no effect in push trials (they command no turn); 0.3 until 2026-12-18
     spine_kp: float | None = None  # override spine PD gains (exploratory stiffness study)
     spine_kd: float | None = None
     spine_variant: str | None = None  # name known to cat01.control.spine_variants

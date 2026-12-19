@@ -1,0 +1,278 @@
+{
+  "locked": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.8333786764915955,
+      "path_speed": 0.011574350240666277,
+      "drift_m": 0.00276786866734828,
+      "tilt_rms_deg": 0.6898010493108926,
+      "lateral_speed_rms": 0.014575163288211679,
+      "spine_yaw_mean_deg": 0.002407285686279644,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.8220118375919157,
+      "path_speed": 0.011103717672073164,
+      "drift_m": 0.0049901340447487536,
+      "tilt_rms_deg": 0.5684894161640925,
+      "lateral_speed_rms": 0.012984372640621971,
+      "spine_yaw_mean_deg": -0.0018851468533906794,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.5215578173321915,
+      "path_speed": 0.15311218880822483,
+      "drift_m": 0.5271538343902781,
+      "tilt_rms_deg": 2.0662919106181716,
+      "lateral_speed_rms": 0.03488244336823894,
+      "spine_yaw_mean_deg": -0.0015905935734576535,
+      "cost_of_transport": 2.4985164594721208
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7186584138113284,
+      "path_speed": 0.23941398086130966,
+      "drift_m": 0.20171243962101348,
+      "tilt_rms_deg": 3.0605785614134673,
+      "lateral_speed_rms": 0.05439594194971219,
+      "spine_yaw_mean_deg": -0.0026767914960564394,
+      "cost_of_transport": 1.9726877839472425
+    }
+  },
+  "k_turn 0.00": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.8323592964372442,
+      "path_speed": 0.011883625592787892,
+      "drift_m": 0.00293940860511711,
+      "tilt_rms_deg": 0.6774183606719573,
+      "lateral_speed_rms": 0.015066466090489589,
+      "spine_yaw_mean_deg": 0.04419950771302058,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.8216535582528686,
+      "path_speed": 0.01129521967312295,
+      "drift_m": 0.006367891747516502,
+      "tilt_rms_deg": 0.5472717520917325,
+      "lateral_speed_rms": 0.013250307901488585,
+      "spine_yaw_mean_deg": -0.0016750741039500583,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.5191218861328747,
+      "path_speed": 0.14997986049755394,
+      "drift_m": 0.5202146874639998,
+      "tilt_rms_deg": 1.9774763525764265,
+      "lateral_speed_rms": 0.03643917729355273,
+      "spine_yaw_mean_deg": 0.09021672763832446,
+      "cost_of_transport": 2.548757054135114
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7152348379416524,
+      "path_speed": 0.233733006927244,
+      "drift_m": 0.20105059520456434,
+      "tilt_rms_deg": 2.9614826051441066,
+      "lateral_speed_rms": 0.05798706407586109,
+      "spine_yaw_mean_deg": 0.31402035673357054,
+      "cost_of_transport": 2.029549108686763
+    }
+  },
+  "k_turn 0.05": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.8095302822199868,
+      "path_speed": 0.02935329132500123,
+      "drift_m": 0.00428442279052608,
+      "tilt_rms_deg": 1.9772391382133119,
+      "lateral_speed_rms": 0.030187881923930116,
+      "spine_yaw_mean_deg": 2.6050381183535722,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.7999638083012444,
+      "path_speed": 0.02930909825163659,
+      "drift_m": 0.007317052412170719,
+      "tilt_rms_deg": 1.9589168404260664,
+      "lateral_speed_rms": 0.030274547717763285,
+      "spine_yaw_mean_deg": -2.600174356874363,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.5252538365448486,
+      "path_speed": 0.14809038054560025,
+      "drift_m": 0.4918193967295069,
+      "tilt_rms_deg": 2.234258406070248,
+      "lateral_speed_rms": 0.039731196394417134,
+      "spine_yaw_mean_deg": 1.6301349003328873,
+      "cost_of_transport": 2.6502037519492463
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.6976148658400699,
+      "path_speed": 0.22752407640923003,
+      "drift_m": 0.253822568317784,
+      "tilt_rms_deg": 3.5073866715090816,
+      "lateral_speed_rms": 0.0655411915563329,
+      "spine_yaw_mean_deg": 2.8572983252716955,
+      "cost_of_transport": 2.140993516775576
+    }
+  },
+  "k_turn 0.10": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7936463403988301,
+      "path_speed": 0.0387647600194697,
+      "drift_m": 0.0063976840484035475,
+      "tilt_rms_deg": 2.4516880902416553,
+      "lateral_speed_rms": 0.03930746391696315,
+      "spine_yaw_mean_deg": 4.998468031930369,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.785163973527198,
+      "path_speed": 0.03911007229639714,
+      "drift_m": 0.006690804745815855,
+      "tilt_rms_deg": 2.4553282529190676,
+      "lateral_speed_rms": 0.03937557940228905,
+      "spine_yaw_mean_deg": -4.9931483238876915,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.5304124635681153,
+      "path_speed": 0.1472651630903445,
+      "drift_m": 0.475178498845031,
+      "tilt_rms_deg": 2.6705691052911336,
+      "lateral_speed_rms": 0.043974056506670814,
+      "spine_yaw_mean_deg": 3.175175909633866,
+      "cost_of_transport": 2.7648207436967347
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7050830409193621,
+      "path_speed": 0.22351359649111985,
+      "drift_m": 0.2255703512863379,
+      "tilt_rms_deg": 3.815975864208655,
+      "lateral_speed_rms": 0.06888289652227378,
+      "spine_yaw_mean_deg": 5.135664592930086,
+      "cost_of_transport": 2.221547703534161
+    }
+  },
+  "k_turn 0.15": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7805273492681606,
+      "path_speed": 0.04380507167487601,
+      "drift_m": 0.009226090220987793,
+      "tilt_rms_deg": 2.6252317731778185,
+      "lateral_speed_rms": 0.04394356948588216,
+      "spine_yaw_mean_deg": 7.3475117901823,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.7730462631093147,
+      "path_speed": 0.04395944792372847,
+      "drift_m": 0.007508909232126687,
+      "tilt_rms_deg": 2.6364549926014145,
+      "lateral_speed_rms": 0.04403888530167887,
+      "spine_yaw_mean_deg": -7.336387004720206,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.536946464503607,
+      "path_speed": 0.14601670643441372,
+      "drift_m": 0.45363354701448316,
+      "tilt_rms_deg": 3.012424686941061,
+      "lateral_speed_rms": 0.04760228937775197,
+      "spine_yaw_mean_deg": 4.685256129797176,
+      "cost_of_transport": 2.865675711718759
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7195408771151859,
+      "path_speed": 0.21985388293533736,
+      "drift_m": 0.17491551647972997,
+      "tilt_rms_deg": 3.97831451729418,
+      "lateral_speed_rms": 0.07046951369026562,
+      "spine_yaw_mean_deg": 7.39016094160502,
+      "cost_of_transport": 2.286644937096148
+    }
+  },
+  "k_turn 0.30": {
+    "turn left 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7353046738532528,
+      "path_speed": 0.06597150679023392,
+      "drift_m": 0.02414627959755263,
+      "tilt_rms_deg": 3.5072447633504056,
+      "lateral_speed_rms": 0.06442276751907075,
+      "spine_yaw_mean_deg": 14.468634846304184,
+      "cost_of_transport": NaN
+    },
+    "turn right 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": -0.7309229274287029,
+      "path_speed": 0.06578665030375659,
+      "drift_m": 0.03155956657713822,
+      "tilt_rms_deg": 3.5282636579311117,
+      "lateral_speed_rms": 0.06477713098226622,
+      "spine_yaw_mean_deg": -14.462095568402688,
+      "cost_of_transport": NaN
+    },
+    "trot 0.15 + turn 0.5": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.5600522979604775,
+      "path_speed": 0.14635172141874414,
+      "drift_m": 0.3871183620235136,
+      "tilt_rms_deg": 3.6951269776555633,
+      "lateral_speed_rms": 0.0572168889035858,
+      "spine_yaw_mean_deg": 9.01598688060092,
+      "cost_of_transport": 3.0002076696243023
+    },
+    "trot 0.25 + turn 0.8": {
+      "runs": 5,
+      "falls": 0,
+      "yaw_rate": 0.7819617789527099,
+      "path_speed": 0.21391013256818114,
+      "drift_m": 0.030141514272068487,
+      "tilt_rms_deg": 4.459688523755953,
+      "lateral_speed_rms": 0.07776384325015846,
+      "spine_yaw_mean_deg": 13.996287161286116,
+      "cost_of_transport": 2.4016614307821142
+    }
+  }
+}

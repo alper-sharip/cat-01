@@ -52,7 +52,7 @@ def run_one(job: dict) -> dict:
         s = env.step(ctl.compute(s, Command(), T))
     p0 = env.com()[:2].copy()
     last, path, energy, fell = p0.copy(), 0.0, 0.0, False
-    yaws, tilts, spine, vy = [yaw_of(s.base_quat)], [], [], []
+    yaws, tilts, spine, vy, tau = [yaw_of(s.base_quat)], [], [], [], []
     for _ in range(int(secs / T)):
         s = env.step(ctl.compute(s, cmd, T))
         energy += env.mechanical_power() * T
@@ -63,6 +63,7 @@ def run_one(job: dict) -> dict:
         tilts.append(math.degrees(s.tilt))
         spine.append(float(s.q[0]) if mode != "rigid" else 0.0)
         vy.append(float(s.base_lin_vel_b[1]))
+        tau.append(np.abs(s.tau[:2]).copy() if mode != "rigid" else np.zeros(2))
         if env.fallen(s):
             fell = True
             break
@@ -85,6 +86,10 @@ def run_one(job: dict) -> dict:
         spine_yaw_mean_deg=math.degrees(float(np.mean(spine))),
         cost_of_transport=energy / (mass * 9.81 * path) if travelling else float("nan"),
         power_W=energy / dur,
+        energy_per_m=energy / path if travelling else float("nan"),
+        mass_kg=mass,
+        spine_torque_rms=float(np.sqrt(np.mean(np.square(tau), axis=0)).max()),  # worse axis
+        spine_torque_peak=float(np.max(tau)),
     )
 
 

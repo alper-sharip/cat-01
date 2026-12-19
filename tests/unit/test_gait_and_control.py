@@ -115,7 +115,33 @@ def test_active_spine_respects_joint_limits():
 
 def test_tuned_gains_load_from_config():
     g = ActiveSpineGains.from_config()
-    assert g.k_turn == 0.3
+    assert g.k_turn == 0.0  # turn assist off since 2026-12-18 (experiments/turning_fix)
+    assert g.k_lat == -0.3
+
+
+def test_default_active_law_does_not_bend_into_a_turn():
+    ctl = SpineController(SPEC, "active")
+    for _ in range(50):
+        y = ctl.targets(_state(), Command(yaw_rate=0.8), DT)
+    assert y == pytest.approx(0)
+
+
+def test_spine_aware_feet_only_change_the_front_legs_when_bent():
+    from cat01.locomotion.gait import GaitGenerator
+
+    cmd = Command(vx=0.2, yaw_rate=0.5)
+    plain, aware, bent = (
+        GaitGenerator(SPEC),
+        GaitGenerator(SPEC, spine_aware=True),
+        GaitGenerator(SPEC, spine_aware=True),
+    )
+    for _ in range(40):
+        a = plain.foot_targets(cmd, DT)
+        b = aware.foot_targets(cmd, DT, spine_yaw=0.0)
+        c = bent.foot_targets(cmd, DT, spine_yaw=0.2)
+        assert b == pytest.approx(a)  # straight spine: identical
+        assert c[2:] == pytest.approx(a[2:])  # rear legs never change
+    assert not c[:2] == pytest.approx(a[:2])  # front legs do once the spine is bent
 
 
 def test_scripted_controller_outputs_14_targets():
